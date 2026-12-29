@@ -29,3 +29,18 @@ Run directories are append-only: the workflow never changes an existing one.
 | `exitCode` | hvperf exit code; 0 even when cases fail, read `result.json` for the outcome |
 
 Compare runs only when `inventories`, `nodeCount` and `hvperfCommit` match.
+
+## Running
+
+`.github/workflows/benchmark.yml` (Actions > benchmark > Run workflow) installs Harvester on bare
+metal through seeder, builds hvperf from harvester-perf (`hvperfRef`, repo from variable
+`HVPERF_REPO`), runs the suites and commits the results here with `GITHUB_TOKEN`.
+
+Setup:
+
+- Self-hosted runner registered to this repo with Docker (BuildKit), `kubectl`, `jq`,
+  `envsubst`, and network access to seeder, the ISO server and the installed cluster.
+  Default labels `self-hosted, Linux, X64`; override with variable `RUNNER_LABELS` (JSON array).
+- Secret `SEEDER_KUBECONFIG`: seeder management kubeconfig, file as is
+  (`gh secret set SEEDER_KUBECONFIG < <file>`).
+- Variable `TARGET_KUBECONFIG`: path on the runner to the installed cluster's kubeconfig.
