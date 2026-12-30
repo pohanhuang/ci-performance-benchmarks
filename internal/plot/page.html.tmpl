@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hvperf: {{.Suite}}</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+body { margin: 0; font-family: system-ui, sans-serif; display: flex; }
+nav { width: 14rem; padding: 1rem; background: #f4f4f4; min-height: 100vh; box-sizing: border-box; }
+nav a { display: block; padding: .25rem 0; color: #035; text-decoration: none; }
+nav a.current { font-weight: bold; }
+main { flex: 1; padding: 1rem 2rem; }
+table { border-collapse: collapse; margin: .5rem 0 1.5rem; }
+th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; font-size: .9rem; }
+.PASS { color: #070; } .ERROR { color: #b00; } .SKIP { color: #777; }
+.chart { height: 380px; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<nav>
+<strong>hvperf suites</strong>
+{{range .Suites}}<a href="../{{.}}/"{{if eq . $.Suite}} class="current"{{end}}>{{.}}</a>
+{{end}}</nav>
+<main>
+<h1>{{.Suite}}</h1>
+
+<h2>Servers</h2>
+<table>
+<tr><th>Version</th><th>Inventory</th><th>Nodes</th><th>hvperf</th><th>Started</th><th>Run</th></tr>
+{{range .Servers}}<tr><td>{{.Version}}</td><td>{{.Inventories}}</td><td>{{.Nodes}}</td><td>{{.Commit}}</td><td>{{.StartedAt}}</td><td><a href="{{.RunURL}}">run</a></td></tr>
+{{end}}</table>
+
+{{range .Figures}}<div class="chart" id="{{.ID}}"></div>
+{{end}}
+<h2>Cases</h2>
+<table>
+<tr><th>Version</th>{{range .Cases}}<th>{{.}}</th>{{end}}<th>Raw</th><th>Note</th></tr>
+{{range .Status}}<tr><td>{{.Version}}</td>{{range .States}}<td class="{{.}}">{{if .}}{{.}}{{else}}-{{end}}</td>{{end}}<td>{{if .ResultURL}}<a href="{{.ResultURL}}">result.json</a>{{end}}</td><td>{{.Note}}</td></tr>
+{{end}}</table>
+</main>
+<script>
+const figures = {{.Figures}};
+for (const f of figures || []) {
+  Plotly.newPlot(f.id, f.data, f.layout, {responsive: true});
+  document.getElementById(f.id).on('plotly_click', (ev) => {
+    const url = ev.points[0] && ev.points[0].customdata;
+    if (url) window.open(url);
+  });
+}
+</script>
+</body>
+</html>

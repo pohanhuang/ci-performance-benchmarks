@@ -3,6 +3,7 @@ module github.com/harvester/ci-performance-benchmarks
 go 1.26.0
 
 require (
+	github.com/blang/semver/v4 v4.0.0
 	github.com/harvester/hvperf v0.0.0-00010101000000-000000000000
 	go.yaml.in/yaml/v4 v4.0.0-rc.6
 	k8s.io/api v0.36.4
