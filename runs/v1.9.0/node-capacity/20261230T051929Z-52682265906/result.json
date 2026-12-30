@@ -1,0 +1,229 @@
+[
+  {
+    "Name": "node-capacity",
+    "Params": null,
+    "RunID": "20261230051929",
+    "Results": [
+      {
+        "K8sResourceResults": [
+          {
+            "Resource": "node",
+            "Subject": "hp-43-tink-system",
+            "Data": {
+              "architecture": "amd64",
+              "container.runtime": "containerd://2.3.3-k3s1",
+              "cpu.allocatable": "46820m",
+              "cpu.capacity": "48",
+              "ephemeral-storage.allocatable": "149527126718",
+              "ephemeral-storage.capacity": "153707984Ki",
+              "kernel.version": "6.12.0-160000.37-default",
+              "kubelet.version": "v1.36.3+rke2r1",
+              "memory.allocatable": "131841604Ki",
+              "memory.capacity": "131841604Ki",
+              "os.image": "Harvester v1.9.0",
+              "pods.capacity": "200",
+              "pods.running": "67"
+            },
+            "Err": ""
+          }
+        ],
+        "CaseName": "node os info",
+        "DateTimeStart": "2026-12-30T05:19:29.440537915Z",
+        "DateTimeEnd": "2026-12-30T05:19:29.467606074Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      },
+      {
+        "CmdResults": [
+          {
+            "Cmd": "nsenter --target 1 --mount -- lsblk -o NAME,KNAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS,TYPE,PKNAME,ROTA,MODEL -J",
+            "Err": "",
+            "Node": "hp-43-tink-system",
+            "Stdout": {
+              "blockdevices": [
+                {
+                  "name": "loop0",
+                  "kname": "loop0",
+                  "size": "3G",
+                  "fstype": "ext2",
+                  "label": "COS_ACTIVE",
+                  "mountpoints": [
+                    "/"
+                  ],
+                  "type": "loop",
+                  "pkname": null,
+                  "rota": false,
+                  "model": null
+                },
+                {
+                  "name": "sda",
+                  "kname": "sda",
+                  "size": "1.4T",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": true,
+                  "model": "LOGICAL VOLUME",
+                  "children": [
+                    {
+                      "name": "sda1",
+                      "kname": "sda1",
+                      "size": "1G",
+                      "fstype": "vfat",
+                      "label": null,
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "sda",
+                      "rota": true,
+                      "model": null
+                    },
+                    {
+                      "name": "sda2",
+                      "kname": "sda2",
+                      "size": "1.4T",
+                      "fstype": "ext4",
+                      "label": null,
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "sda",
+                      "rota": true,
+                      "model": null
+                    }
+                  ]
+                },
+                {
+                  "name": "nvme0n1",
+                  "kname": "nvme0n1",
+                  "size": "931.5G",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": false,
+                  "model": "Samsung SSD 990 EVO 1TB",
+                  "children": [
+                    {
+                      "name": "nvme0n1p1",
+                      "kname": "nvme0n1p1",
+                      "size": "64M",
+                      "fstype": "vfat",
+                      "label": "COS_GRUB",
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p2",
+                      "kname": "nvme0n1p2",
+                      "size": "50M",
+                      "fstype": "ext4",
+                      "label": "COS_OEM",
+                      "mountpoints": [
+                        "/oem"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p3",
+                      "kname": "nvme0n1p3",
+                      "size": "8G",
+                      "fstype": "ext4",
+                      "label": "COS_RECOVERY",
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p4",
+                      "kname": "nvme0n1p4",
+                      "size": "15G",
+                      "fstype": "ext4",
+                      "label": "COS_STATE",
+                      "mountpoints": [
+                        "/run/initramfs/cos-state"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p5",
+                      "kname": "nvme0n1p5",
+                      "size": "150G",
+                      "fstype": "ext4",
+                      "label": "COS_PERSISTENT",
+                      "mountpoints": [
+                        "/var/lib/kubelet/pods/b359d9ab-21a3-4d73-87ed-562e2e174695/volume-subpaths/multus-cfg/kube-rke2-multus/2",
+                        "/var/lib/longhorn",
+                        "/var/crash",
+                        "/var/lib/third-party",
+                        "/var/lib/cni",
+                        "/var/lib/NetworkManager",
+                        "/var/lib/wicked",
+                        "/var/lib/kubelet",
+                        "/var/lib/rancher",
+                        "/var/log",
+                        "/usr/libexec",
+                        "/root",
+                        "/opt",
+                        "/home",
+                        "/etc/pki/trust/anchors",
+                        "/etc/cni",
+                        "/etc/nvme",
+                        "/etc/iscsi",
+                        "/etc/ssh",
+                        "/etc/rancher",
+                        "/etc/systemd",
+                        "/etc/NetworkManager",
+                        "/usr/local"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p6",
+                      "kname": "nvme0n1p6",
+                      "size": "758.4G",
+                      "fstype": "ext4",
+                      "label": "HARV_LH_DEFAULT",
+                      "mountpoints": [
+                        "/var/lib/harvester/defaultdisk"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    }
+                  ]
+                }
+              ]
+            },
+            "Stderr": ""
+          }
+        ],
+        "CaseName": "node disk info",
+        "DateTimeStart": "2026-12-30T05:19:29.483983793Z",
+        "DateTimeEnd": "2026-12-30T05:19:59.643704636Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      }
+    ],
+    "Verbose": false,
+    "Err": ""
+  }
+]
