@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hvperf: vm-density</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+body { margin: 0; font-family: system-ui, sans-serif; display: flex; }
+nav { width: 14rem; padding: 1rem; background: #f4f4f4; min-height: 100vh; box-sizing: border-box; }
+nav a { display: block; padding: .25rem 0; color: #035; text-decoration: none; }
+nav a.current { font-weight: bold; }
+main { flex: 1; padding: 1rem 2rem; }
+table { border-collapse: collapse; margin: .5rem 0 1.5rem; }
+th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; font-size: .9rem; }
+.PASS { color: #070; } .ERROR { color: #b00; } .SKIP { color: #777; }
+.chart { height: 380px; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<nav>
+<strong>hvperf suites</strong>
+<a href="../node-capacity/">node-capacity</a>
+<a href="../system-footprint/">system-footprint</a>
+<a href="../vm-density/" class="current">vm-density</a>
+<a href="../storage-kbench/">storage-kbench</a>
+<a href="../etcd-benchmark/">etcd-benchmark</a>
+<a href="../network-benchmark/">network-benchmark</a>
+</nav>
+<main>
+<h1>vm-density</h1>
+
+<h2>Servers</h2>
+<table>
+<tr><th>Version</th><th>Inventory</th><th>Nodes</th><th>hvperf</th><th>Started</th><th>Run</th></tr>
+<tr><td>v1.7.3</td><td>hp-43</td><td>1</td><td>4a816a7</td><td>2026-12-30 16:19Z</td><td><a href="https://github.com/pohanhuang/ci-performance-benchmarks/actions/runs/52782703867">run</a></td></tr>
+</table>
+
+
+<h2>Cases</h2>
+<table>
+<tr><th>Version</th><th>vmi-warmup</th><th>Raw</th><th>Note</th></tr>
+<tr><td>v1.7.3</td><td class="ERROR">ERROR</td><td><a href="../../results/release/v1.7.3/vm-density/result.json">result.json</a></td><td></td></tr>
+</table>
+</main>
+<script>
+const figures =  null ;
+for (const f of figures || []) {
+  Plotly.newPlot(f.id, f.data, f.layout, {responsive: true});
+  document.getElementById(f.id).on('plotly_click', (ev) => {
+    const url = ev.points[0] && ev.points[0].customdata;
+    if (url) window.open(url);
+  });
+}
+</script>
+</body>
+</html>
