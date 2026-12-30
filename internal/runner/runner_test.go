@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -220,4 +222,118 @@ func TestValidate(t *testing.T) {
 	if strings.Contains(err.Error(), "--config") {
 		t.Errorf("error %q names --config, which was set", err)
 	}
+}
+
+type fakeProvisioner struct {
+	calls     []string
+	failAt    string
+	kc        []byte
+	gotKC     []byte
+	hvperfLog func() []string
+}
+
+func (f *fakeProvisioner) step(name string) error {
+	f.calls = append(f.calls, name)
+	if f.failAt == name {
+		return errors.New(name + " failed")
+	}
+	return nil
+}
+func (f *fakeProvisioner) Preflight(context.Context) error { return f.step("preflight") }
+func (f *fakeProvisioner) Create(context.Context) error    { return f.step("create") }
+func (f *fakeProvisioner) Wait(context.Context) ([]byte, error) {
+	return f.kc, f.step("wait")
+}
+func (f *fakeProvisioner) EnableMonitoring(_ context.Context, kc []byte) error {
+	f.gotKC = kc
+	return f.step("monitoring")
+}
+func (f *fakeProvisioner) Delete(ctx context.Context) error {
+	if ctx.Err() != nil {
+		f.calls = append(f.calls, "delete-with-dead-ctx")
+	}
+	// record how many suites ran before cleanup
+	f.calls = append(f.calls, fmt.Sprintf("delete(after %d suites)", len(f.hvperfLog())))
+	return nil
+}
+
+func TestRunProvision(t *testing.T) {
+	nsPollInterval = 10 * time.Millisecond
+	setup := func(t *testing.T, failAt string) (*env, *fakeProvisioner) {
+		e := newEnv(t, "a, b")
+		e.opts.Kubeconfig = filepath.Join(e.dir, "target.kubeconfig")
+		p := &fakeProvisioner{failAt: failAt, kc: []byte("KUBECONFIG"), hvperfLog: func() []string { return e.calls(t) }}
+		e.opts.Provisioner = p
+		return e, p
+	}
+
+	t.Run("order", func(t *testing.T) {
+		e, p := setup(t, "")
+		if err := Run(context.Background(), e.opts); err != nil {
+			t.Fatal(err)
+		}
+		want := "preflight,create,wait,monitoring,delete(after 2 suites)"
+		if got := strings.Join(p.calls, ","); got != want {
+			t.Fatalf("calls %s, want %s", got, want)
+		}
+		fi, err := os.Stat(e.opts.Kubeconfig)
+		if err != nil || fi.Mode().Perm() != 0o600 || string(p.gotKC) != "KUBECONFIG" {
+			t.Fatalf("kubeconfig file %v %v, monitoring got %q", fi, err, p.gotKC)
+		}
+		if b, _ := os.ReadFile(e.opts.Kubeconfig); string(b) != "KUBECONFIG" {
+			t.Fatalf("kubeconfig content %q", b)
+		}
+	})
+	t.Run("wait fails: cluster still deleted, no suites", func(t *testing.T) {
+		e, p := setup(t, "wait")
+		err := Run(context.Background(), e.opts)
+		if err == nil || !strings.Contains(err.Error(), "wait failed") {
+			t.Fatalf("got %v", err)
+		}
+		if got := strings.Join(p.calls, ","); got != "preflight,create,wait,delete(after 0 suites)" {
+			t.Fatalf("calls %s", got)
+		}
+	})
+	t.Run("preflight fails: nothing created or deleted", func(t *testing.T) {
+		e, p := setup(t, "preflight")
+		if err := Run(context.Background(), e.opts); err == nil {
+			t.Fatal("want error")
+		}
+		if got := strings.Join(p.calls, ","); got != "preflight" {
+			t.Fatalf("calls %s", got)
+		}
+	})
+	t.Run("keep cluster", func(t *testing.T) {
+		e, p := setup(t, "")
+		e.opts.KeepCluster = true
+		if err := Run(context.Background(), e.opts); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(p.calls, ","); got != "preflight,create,wait,monitoring" {
+			t.Fatalf("calls %s", got)
+		}
+	})
+	t.Run("canceled: delete gets a live context", func(t *testing.T) {
+		e, p := setup(t, "")
+		ctx, cancel := context.WithCancel(context.Background())
+		cooldown := time.Hour
+		e.opts.Cooldown = &cooldown
+		go func() { time.Sleep(100 * time.Millisecond); cancel() }()
+		if err := Run(ctx, e.opts); !errors.Is(err, context.Canceled) {
+			t.Fatalf("got %v", err)
+		}
+		if got := strings.Join(p.calls, ","); got != "preflight,create,wait,monitoring,delete(after 1 suites)" {
+			t.Fatalf("calls %s", got)
+		}
+	})
+	t.Run("dry run: select and preflight only", func(t *testing.T) {
+		e, p := setup(t, "")
+		e.opts.DryRun = true
+		if err := Run(context.Background(), e.opts); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(p.calls, ","); got != "preflight" || len(e.calls(t)) != 0 {
+			t.Fatalf("calls %s hvperf %v", got, e.calls(t))
+		}
+	})
 }

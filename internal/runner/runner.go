@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -19,6 +20,7 @@ import (
 	apierrs "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/tools/clientcmd"
 )
 
 // DefaultNamespaceTimeout bounds the wait for a terminating hvperf namespace.
@@ -27,12 +29,25 @@ const DefaultNamespaceTimeout = 15 * time.Minute
 // nsPollInterval is how often the namespace wait polls; tests shorten it.
 var nsPollInterval = 2 * time.Second
 
+// Provisioner creates the target cluster (cluster.Seeder). Without one, Run uses
+// the existing cluster in Kubeconfig.
+type Provisioner interface {
+	Preflight(ctx context.Context) error
+	Create(ctx context.Context) error
+	Wait(ctx context.Context) (kubeconfig []byte, err error)
+	EnableMonitoring(ctx context.Context, kubeconfig []byte) error
+	Delete(ctx context.Context) error
+}
+
+// cleanupTimeout bounds the cluster deletion, which runs even after ctx is canceled.
+const cleanupTimeout = 20 * time.Minute
+
 // Options configures Run. The string fields up to RunURL are required (Validate).
 type Options struct {
 	Config       string   // config.yaml
 	Results      string   // results root, e.g. <repo>/results
 	Hvperf       string   // hvperf binary
-	Kubeconfig   string   // target cluster kubeconfig, passed to hvperf
+	Kubeconfig   string   // target cluster kubeconfig, passed to hvperf; written here when provisioning
 	HvperfConfig string   // optional hvperf --config file
 	Only         []string // checked suites; empty = all of config.yaml
 
@@ -40,7 +55,11 @@ type Options struct {
 	Version, ImageURL, HvperfCommit, Cluster, Inventory, RunURL string
 	NodeCount                                                   int
 
-	Kube             kubernetes.Interface // target cluster, for the namespace wait
+	Provisioner Provisioner // nil = use the existing cluster in Kubeconfig
+	KeepCluster bool        // do not delete the provisioned cluster
+	DryRun      bool        // only select the suites and run the preflight
+
+	Kube             kubernetes.Interface // target cluster, for the namespace wait; nil = built from Kubeconfig
 	NamespaceTimeout time.Duration        // 0 = DefaultNamespaceTimeout
 	Cooldown         *time.Duration       // overrides config.yaml when set
 	Log              io.Writer
@@ -68,10 +87,12 @@ func (o Options) Validate() error {
 	return nil
 }
 
-// Run selects the suites and runs them in config order. A suite that fails, prints
-// no valid JSON, or cannot start because the namespace is still terminating is
-// recorded and the loop goes on; Run errors only on setup or write failures.
-func Run(ctx context.Context, o Options) error {
+// Run selects the suites, provisions the cluster when o.Provisioner is set, and
+// runs the suites in config order. A suite that fails, prints no valid JSON, or
+// cannot start because the namespace is still terminating is recorded and the
+// loop goes on; Run errors on setup, provisioning, cleanup or write failures.
+// A provisioned cluster is deleted on every path unless KeepCluster.
+func Run(ctx context.Context, o Options) (err error) {
 	if err := o.Validate(); err != nil {
 		return err
 	}
@@ -89,6 +110,39 @@ func Run(ctx context.Context, o Options) error {
 	cooldown := cfg.Cooldown
 	if o.Cooldown != nil {
 		cooldown = *o.Cooldown
+	}
+	fmt.Fprintf(o.Log, "run suites %s, %s apart\n", strings.Join(run, ","), cooldown)
+	if o.Provisioner != nil {
+		if err := o.Provisioner.Preflight(ctx); err != nil {
+			return err
+		}
+	}
+	if o.DryRun {
+		return nil
+	}
+	if o.Provisioner != nil {
+		if err := o.Provisioner.Create(ctx); err != nil {
+			return err
+		}
+		if !o.KeepCluster {
+			defer func() {
+				cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+				defer cancel()
+				err = errors.Join(err, o.Provisioner.Delete(cctx))
+			}()
+		}
+		if err := o.provision(ctx); err != nil {
+			return err
+		}
+	}
+	if o.Kube == nil {
+		rc, err := clientcmd.BuildConfigFromFlags("", o.Kubeconfig)
+		if err != nil {
+			return err
+		}
+		if o.Kube, err = kubernetes.NewForConfig(rc); err != nil {
+			return err
+		}
 	}
 	nsTimeout := o.NamespaceTimeout
 	if nsTimeout == 0 {
@@ -124,6 +178,18 @@ func Run(ctx context.Context, o Options) error {
 		fmt.Fprintf(o.Log, "suite %s: exit %d\n", s, m.ExitCode)
 	}
 	return nil
+}
+
+// provision waits for the created cluster, writes its kubeconfig and enables monitoring.
+func (o Options) provision(ctx context.Context) error {
+	kc, err := o.Provisioner.Wait(ctx)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(o.Kubeconfig, kc, 0o600); err != nil {
+		return err
+	}
+	return o.Provisioner.EnableMonitoring(ctx, kc)
 }
 
 // hvperf runs one suite and returns its stdout and exit code. Only a failure to
