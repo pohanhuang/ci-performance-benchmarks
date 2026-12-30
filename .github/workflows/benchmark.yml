@@ -98,6 +98,9 @@ jobs:
       - name: Wait for Harvester
         run: hack/benchmark/wait.sh "$CLUSTER_NAME"
 
+      - name: Enable monitoring
+        run: hack/benchmark/monitoring.sh
+
       - name: Run suites
         id: run
         run: |
