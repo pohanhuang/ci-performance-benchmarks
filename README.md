@@ -8,7 +8,7 @@ Benchmark CI for Harvester with [hvperf](https://github.com/harvester/harvester-
 3. **stores** the raw results (`results/`) and the pages (`release/`).
 
 `results/` and `release/` are written by the workflows. Do not edit them by hand. Everything else
-(`config.yaml`, `cmd/`, `internal/`, `hack/`, workflows) is normal code.
+(`config.yaml`, `cmd/`, `internal/`, workflows) is normal code.
 
 ## Layout
 
@@ -19,10 +19,10 @@ results/release/<version>/<suite>/
   meta.json     # how the run was made
 release/<suite>/index.html                   one page per suite (generated)
 release/index.html, index.html               redirects to the first suite page
-cmd/runner, internal/runner                  runs the suites, writes results/
+cmd/runner, internal/runner                  runs the benchmark, writes results/
+internal/cluster                             seeder cluster: preflight, create, wait, kubeconfig, monitoring, delete
 cmd/plotter, internal/plot                   renders release/ from results/
 internal/config, internal/results            config.yaml and the results layout, shared by both
-hack/                                        seeder cluster lifecycle scripts (+ hack/test.sh)
 ```
 
 A new run of a version replaces that version's suite directories, even when the run failed. Git
@@ -58,23 +58,31 @@ for every version.
 
 ## Running
 
-**benchmark** (Actions > benchmark > Run workflow) does the following:
+**benchmark** (Actions > benchmark > Run workflow) builds hvperf from harvester-perf (`hvperfRef`,
+repo from variable `HVPERF_REPO`) and runs `cmd/runner`, which does the whole benchmark in Go:
 
-1. Installs Harvester on bare metal through seeder.
-2. Builds hvperf from harvester-perf (`hvperfRef`, repo from variable `HVPERF_REPO`).
-3. Runs the selected suites one `hvperf run` at a time. Between suites it sleeps the cooldown and
-   waits while hvperf's namespace is still being deleted.
-4. Commits `results/` with `GITHUB_TOKEN`.
-5. Deletes the cluster.
+1. Preflight: the selected suites are in `config.yaml`, the ISO exists, the inventory is free. This
+   runs before the hvperf build, so bad input fails in seconds.
+2. Creates the seeder `Cluster`, waits for `clusterRunning` and `deploy/harvester`, and builds the
+   cluster's admin kubeconfig from the RKE2 bootstrap CAs (seeder does not store one).
+3. Enables the `rancher-monitoring` add-on and waits for Prometheus plus a 5 min warmup.
+4. Runs the suites one `hvperf run` at a time. Between suites it sleeps the cooldown and waits while
+   hvperf's namespace is still being deleted.
+5. Deletes the `Cluster` on every path, unless `keep-cluster`.
+
+The workflow then commits `results/` with `GITHUB_TOKEN`, and runs `runner --delete-only` as a
+safety net in case the runner was killed.
+
+The same runner works locally. Pass `--seeder-kubeconfig` to provision a cluster, or leave it out to
+run on an existing cluster given by `--kubeconfig`. See `go run ./cmd/runner -h`.
 
 **report** runs after every benchmark run, or by hand. It renders `release/` and commits it. If it
 fails, only that workflow fails; rerun it by hand.
 
 Setup:
 
-- Self-hosted runner registered to this repo with Docker (BuildKit), `kubectl`, `jq`, `envsubst`,
-  and network access to seeder, the ISO server and the installed cluster. Go is installed by
-  `actions/setup-go`. Default labels are `self-hosted, Linux, X64`; override them with variable
+- Self-hosted runner registered to this repo, with Docker (BuildKit) to build hvperf and network
+  access to seeder, the ISO server and the installed cluster. Go is installed by `actions/setup-go`. Default labels are `self-hosted, Linux, X64`; override them with variable
   `RUNNER_LABELS` (a JSON array).
 - Secret `SEEDER_KUBECONFIG`: the seeder management kubeconfig, file as is
   (`gh secret set SEEDER_KUBECONFIG < <file>`).
@@ -89,6 +97,5 @@ so the reader always matches the hvperf that wrote the results. `go.work` is git
 
 ```sh
 go vet ./... && go test ./...
-shellcheck hack/*.sh && bash hack/test.sh
 go run ./cmd/plotter --results internal/plot/testdata/results --out /tmp/release   # preview pages
 ```

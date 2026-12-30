@@ -1,6 +1,6 @@
 name: ci
 
-# Tests for cmd/, internal/ and hack/. Bot commits (results/, release/) use
+# Tests for cmd/ and internal/. Bot commits (results/, release/) use
 # GITHUB_TOKEN and do not trigger this workflow.
 
 on:
@@ -29,13 +29,6 @@ jobs:
       - run: test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
       - run: go vet ./...
       - run: go test ./...
-
-  scripts:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: shellcheck hack/*.sh
-      - run: bash hack/test.sh
 
   actionlint:
     runs-on: ubuntu-latest

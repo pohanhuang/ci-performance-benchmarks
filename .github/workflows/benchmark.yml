@@ -1,9 +1,9 @@
 name: benchmark
 
-# Install Harvester on bare metal through seeder, run the hvperf suites from
-# config.yaml with cmd/runner, commit results/ to this repo, then delete the cluster.
-# hvperf is built from the harvester-perf checkout (hvperfRef); the lifecycle
-# scripts are in hack/. report.yml renders the pages after this workflow.
+# cmd/runner installs Harvester on bare metal through seeder, runs the hvperf suites
+# from config.yaml, and deletes the cluster; this workflow commits results/.
+# hvperf is built from the harvester-perf checkout (hvperfRef). report.yml renders
+# the pages after this workflow.
 
 on:
   workflow_dispatch:
@@ -96,11 +96,22 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      # runner/plotter use the hvperf library from the checkout, not the go.mod pin
-      - name: Go workspace
-        run: go work init . ./hvperf
+      # the runner uses the hvperf library from the checkout, not the go.mod pin
+      - name: Build runner
+        run: |
+          go work init . ./hvperf
+          go build -o "$RUNNER_TEMP/runner" ./cmd/runner
 
-      - name: Select suites
+      - name: Seeder kubeconfig
+        env:
+          SEEDER_KUBECONFIG_DATA: ${{ secrets.SEEDER_KUBECONFIG }}
+        run: |
+          [[ -n "$SEEDER_KUBECONFIG_DATA" ]] || { echo "secret SEEDER_KUBECONFIG is not set" >&2; exit 1; }
+          umask 077
+          printf '%s\n' "$SEEDER_KUBECONFIG_DATA" >"$RUNNER_TEMP/seeder.kubeconfig"
+
+      # suites checked AND in config.yaml, ISO exists, inventory free; before the slow build
+      - name: Preflight
         env:
           CHECKED: >-
             ${{ inputs.run-node-capacity && 'node-capacity' || '' }}
@@ -113,22 +124,17 @@ jobs:
           read -ra checked <<<"$CHECKED"
           only="$(IFS=,; echo "${checked[*]}")"
           [[ -n "$only" ]] || { echo "::error::no suite checked"; exit 1; }
-          echo "ONLY=$only" >>"$GITHUB_ENV"
-          go run ./cmd/runner --dry-run --config config.yaml --only "$only"
-
-      - name: Seeder kubeconfig
-        env:
-          SEEDER_KUBECONFIG_DATA: ${{ secrets.SEEDER_KUBECONFIG }}
-        run: |
-          [[ -n "$SEEDER_KUBECONFIG_DATA" ]] || { echo "secret SEEDER_KUBECONFIG is not set" >&2; exit 1; }
-          umask 077
-          printf '%s\n' "$SEEDER_KUBECONFIG_DATA" >"$RUNNER_TEMP/seeder.kubeconfig"
-          echo "SEEDER_KUBECONFIG=$RUNNER_TEMP/seeder.kubeconfig" >>"$GITHUB_ENV"
-          # written by wait.sh from the Cluster token (hack/kubeconfig.sh)
-          echo "TARGET_KUBECONFIG=$RUNNER_TEMP/target.kubeconfig" >>"$GITHUB_ENV"
-
-      - name: Preflight
-        run: hack/preflight.sh >>"$GITHUB_ENV"
+          args=(--config config.yaml --results results --hvperf hvperf/dist/hvperf
+            --kubeconfig "$RUNNER_TEMP/target.kubeconfig" --only "$only"
+            --seeder-kubeconfig "$RUNNER_TEMP/seeder.kubeconfig" --seeder-namespace "$SEEDER_NAMESPACE"
+            --cluster "$CLUSTER_NAME" --run-id "$RUN_ID" --inventory "$INVENTORY"
+            --address-pool "$ADDRESS_POOL" --vlan-id "$VLAN_ID" --node-count "$NODE_COUNT"
+            --version "$VERSION" --image-url "$IMAGE_URL"
+            --hvperf-commit "$(git -C hvperf rev-parse HEAD)"
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          [[ -n "$HVPERF_CONFIG" ]] && args+=(--hvperf-config "hvperf/$HVPERF_CONFIG")
+          printf '%s\n' "${args[@]}" >"$RUNNER_TEMP/runner.args"
+          "$RUNNER_TEMP/runner" --dry-run "${args[@]}"
 
       - name: Build hvperf and tools
         working-directory: hvperf
@@ -136,27 +142,15 @@ jobs:
           make go/build dist/tools
           ./dist/hvperf tool install -t dist/hvperf-tools-*.tar.gz
 
-      - name: Create cluster
-        id: create
-        run: envsubst <hack/cluster.yaml | kubectl --kubeconfig "$SEEDER_KUBECONFIG" apply -f -
-
-      - name: Wait for Harvester
-        run: hack/wait.sh "$CLUSTER_NAME"
-
-      - name: Enable monitoring
-        run: hack/monitoring.sh
-
-      - name: Run suites
+      # create the cluster, wait, enable monitoring, run the suites, delete the cluster
+      - name: Run benchmark
         id: run
+        env:
+          KEEP_CLUSTER: ${{ inputs.keep-cluster }}
         run: |
-          args=(--config config.yaml --results results --hvperf hvperf/dist/hvperf
-            --kubeconfig "$TARGET_KUBECONFIG" --only "$ONLY"
-            --version "$VERSION" --image-url "$IMAGE_URL"
-            --hvperf-commit "$(git -C hvperf rev-parse HEAD)"
-            --cluster "$CLUSTER_NAME" --inventory "$INVENTORY" --node-count "$NODE_COUNT"
-            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
-          [[ -n "$HVPERF_CONFIG" ]] && args+=(--hvperf-config "hvperf/$HVPERF_CONFIG")
-          go run ./cmd/runner "${args[@]}"
+          mapfile -t args <"$RUNNER_TEMP/runner.args"
+          [[ "$KEEP_CLUSTER" == true ]] && args+=(--keep-cluster)
+          "$RUNNER_TEMP/runner" "${args[@]}"
 
       # also after a runner error: commit whatever suites finished
       - name: Commit results
@@ -176,9 +170,9 @@ jobs:
           done
           exit 1
 
+      # the runner deletes the cluster itself; this covers a runner killed by a cancel or timeout
       - name: Delete cluster
-        if: always() && !inputs.keep-cluster && steps.create.outcome != 'skipped'
+        if: always() && !inputs.keep-cluster && steps.run.outcome != 'skipped'
         run: >-
-          kubectl --kubeconfig "$SEEDER_KUBECONFIG" -n "$SEEDER_NAMESPACE"
-          delete clusters.metal.harvesterhci.io "$CLUSTER_NAME"
-          --ignore-not-found --wait --timeout=15m
+          "$RUNNER_TEMP/runner" --delete-only --seeder-kubeconfig "$RUNNER_TEMP/seeder.kubeconfig"
+          --seeder-namespace "$SEEDER_NAMESPACE" --cluster "$CLUSTER_NAME"
