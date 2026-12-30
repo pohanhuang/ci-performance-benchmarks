@@ -12,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/harvester/ci-performance-benchmarks/internal/config"
 	"github.com/harvester/ci-performance-benchmarks/internal/runner"
 
 	"k8s.io/client-go/kubernetes"
@@ -28,6 +29,7 @@ func main() {
 func run(args []string) error {
 	var o runner.Options
 	var only string
+	var dryRun bool
 	fs := flag.NewFlagSet("runner", flag.ContinueOnError)
 	fs.StringVar(&o.Config, "config", "", "config.yaml")
 	fs.StringVar(&o.Results, "results", "", "results root (writes <results>/release/...)")
@@ -43,6 +45,7 @@ func run(args []string) error {
 	fs.IntVar(&o.NodeCount, "node-count", 0, "cluster node count")
 	fs.StringVar(&o.RunURL, "run-url", "", "CI run URL")
 	fs.DurationVar(&o.NamespaceTimeout, "namespace-timeout", runner.DefaultNamespaceTimeout, "max wait for a terminating hvperf namespace")
+	fs.BoolVar(&dryRun, "dry-run", false, "only check config.yaml and --only, print the suites, and exit")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -52,6 +55,21 @@ func run(args []string) error {
 		}
 	}
 	o.Log = os.Stderr
+	if dryRun {
+		cfg, err := config.Load(o.Config)
+		if err != nil {
+			return err
+		}
+		suites, warnings, err := config.Select(cfg, o.Only)
+		for _, w := range warnings {
+			fmt.Fprintf(o.Log, "::warning::%s\n", w)
+		}
+		if err != nil {
+			return err
+		}
+		fmt.Printf("suites: %s (cooldown %s)\n", strings.Join(suites, ","), cfg.Cooldown)
+		return nil
+	}
 	if err := o.Validate(); err != nil {
 		return err
 	}
