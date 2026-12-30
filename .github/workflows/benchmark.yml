@@ -54,7 +54,6 @@ jobs:
       ADDRESS_POOL: vlan2021-static-pool
       VLAN_ID: "2021"
       NODE_COUNT: "1"
-      TARGET_KUBECONFIG: ${{ vars.TARGET_KUBECONFIG }}
       RUN_ID: ${{ github.run_id }}
       CLUSTER_NAME: hvperf-${{ github.run_id }}
       VERSION: ${{ inputs.version }}
@@ -81,6 +80,8 @@ jobs:
           umask 077
           printf '%s\n' "$SEEDER_KUBECONFIG_DATA" >"$RUNNER_TEMP/seeder.kubeconfig"
           echo "SEEDER_KUBECONFIG=$RUNNER_TEMP/seeder.kubeconfig" >>"$GITHUB_ENV"
+          # written by wait.sh from the Cluster token (hack/benchmark/kubeconfig.sh)
+          echo "TARGET_KUBECONFIG=$RUNNER_TEMP/target.kubeconfig" >>"$GITHUB_ENV"
 
       - name: Preflight
         run: hack/benchmark/preflight.sh >>"$GITHUB_ENV"
