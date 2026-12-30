@@ -1,8 +1,9 @@
 name: benchmark
 
-# Install Harvester on bare metal through seeder, run hvperf suites, commit the raw
-# results to this repo under runs/, then delete the cluster.
-# hvperf and the step scripts (hack/benchmark/) come from the harvester-perf checkout.
+# Install Harvester on bare metal through seeder, run the hvperf suites from
+# config.yaml with cmd/runner, commit results/ to this repo, then delete the cluster.
+# hvperf is built from the harvester-perf checkout (hvperfRef); the lifecycle
+# scripts are in hack/. report.yml renders the pages after this workflow.
 
 on:
   workflow_dispatch:
@@ -15,11 +16,32 @@ on:
         description: Base URL holding <version>/harvester-<version>-amd64.iso
         default: http://10.115.1.6/iso
         type: string
-      suites:
-        description: Comma-separated hvperf suites, one hvperf run each
-        default: node-capacity,system-footprint,vm-density,storage-kbench,network-benchmark,etcd-benchmark
-        type: string
-      config:
+      # one checkbox per suite; a suite runs when it is checked AND in config.yaml
+      run-node-capacity:
+        description: node-capacity
+        default: true
+        type: boolean
+      run-system-footprint:
+        description: system-footprint
+        default: true
+        type: boolean
+      run-vm-density:
+        description: vm-density
+        default: true
+        type: boolean
+      run-storage-kbench:
+        description: storage-kbench
+        default: true
+        type: boolean
+      run-etcd-benchmark:
+        description: etcd-benchmark
+        default: true
+        type: boolean
+      run-network-benchmark:
+        description: network-benchmark
+        default: true
+        type: boolean
+      hvperfConfig:
         description: hvperf --config file, path in the harvester-perf checkout (empty = suite defaults)
         default: ""
         type: string
@@ -45,9 +67,6 @@ jobs:
     # runner labels as a JSON array; override with repo variable RUNNER_LABELS
     runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted","Linux","X64"]') }}
     timeout-minutes: 720
-    defaults:
-      run:
-        working-directory: hvperf
     env:
       SEEDER_NAMESPACE: tink-system
       INVENTORY: hp-43
@@ -58,8 +77,7 @@ jobs:
       CLUSTER_NAME: hvperf-${{ github.run_id }}
       VERSION: ${{ inputs.version }}
       IMAGE_URL: ${{ inputs.imageURL }}
-      SUITES: ${{ inputs.suites }}
-      CONFIG: ${{ inputs.config }}
+      HVPERF_CONFIG: ${{ inputs.hvperfConfig }}
     steps:
       - name: Checkout results repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,6 +90,32 @@ jobs:
           path: hvperf
           persist-credentials: false
 
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # runner/plotter use the hvperf library from the checkout, not the go.mod pin
+      - name: Go workspace
+        run: go work init . ./hvperf
+
+      - name: Select suites
+        env:
+          CHECKED: >-
+            ${{ inputs.run-node-capacity && 'node-capacity' || '' }}
+            ${{ inputs.run-system-footprint && 'system-footprint' || '' }}
+            ${{ inputs.run-vm-density && 'vm-density' || '' }}
+            ${{ inputs.run-storage-kbench && 'storage-kbench' || '' }}
+            ${{ inputs.run-etcd-benchmark && 'etcd-benchmark' || '' }}
+            ${{ inputs.run-network-benchmark && 'network-benchmark' || '' }}
+        run: |
+          read -ra checked <<<"$CHECKED"
+          only="$(IFS=,; echo "${checked[*]}")"
+          [[ -n "$only" ]] || { echo "::error::no suite checked"; exit 1; }
+          echo "ONLY=$only" >>"$GITHUB_ENV"
+          go run ./cmd/runner --dry-run --config config.yaml --only "$only"
+
       - name: Seeder kubeconfig
         env:
           SEEDER_KUBECONFIG_DATA: ${{ secrets.SEEDER_KUBECONFIG }}
@@ -80,43 +124,51 @@ jobs:
           umask 077
           printf '%s\n' "$SEEDER_KUBECONFIG_DATA" >"$RUNNER_TEMP/seeder.kubeconfig"
           echo "SEEDER_KUBECONFIG=$RUNNER_TEMP/seeder.kubeconfig" >>"$GITHUB_ENV"
-          # written by wait.sh from the Cluster token (hack/benchmark/kubeconfig.sh)
+          # written by wait.sh from the Cluster token (hack/kubeconfig.sh)
           echo "TARGET_KUBECONFIG=$RUNNER_TEMP/target.kubeconfig" >>"$GITHUB_ENV"
 
       - name: Preflight
-        run: hack/benchmark/preflight.sh >>"$GITHUB_ENV"
+        run: hack/preflight.sh >>"$GITHUB_ENV"
 
       - name: Build hvperf and tools
+        working-directory: hvperf
         run: |
           make go/build dist/tools
           ./dist/hvperf tool install -t dist/hvperf-tools-*.tar.gz
 
       - name: Create cluster
         id: create
-        run: envsubst <hack/benchmark/cluster.yaml | kubectl --kubeconfig "$SEEDER_KUBECONFIG" apply -f -
+        run: envsubst <hack/cluster.yaml | kubectl --kubeconfig "$SEEDER_KUBECONFIG" apply -f -
 
       - name: Wait for Harvester
-        run: hack/benchmark/wait.sh "$CLUSTER_NAME"
+        run: hack/wait.sh "$CLUSTER_NAME"
 
       - name: Enable monitoring
-        run: hack/benchmark/monitoring.sh
+        run: hack/monitoring.sh
 
       - name: Run suites
         id: run
         run: |
-          rm -rf "$RUNNER_TEMP/hvperf-out"
-          HVPERF=./dist/hvperf hack/benchmark/run-suites.sh "$RUNNER_TEMP/hvperf-out" "$SUITES"
+          args=(--config config.yaml --results results --hvperf hvperf/dist/hvperf
+            --kubeconfig "$TARGET_KUBECONFIG" --only "$ONLY"
+            --version "$VERSION" --image-url "$IMAGE_URL"
+            --hvperf-commit "$(git -C hvperf rev-parse HEAD)"
+            --cluster "$CLUSTER_NAME" --inventory "$INVENTORY" --node-count "$NODE_COUNT"
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          [[ -n "$HVPERF_CONFIG" ]] && args+=(--hvperf-config "hvperf/$HVPERF_CONFIG")
+          go run ./cmd/runner "${args[@]}"
 
-      - name: Publish results
-        if: steps.run.outcome == 'success'
-        working-directory: ${{ github.workspace }}
+      # also after a runner error: commit whatever suites finished
+      - name: Commit results
+        if: always() && steps.run.outcome != 'skipped'
         run: |
-          HVPERF_COMMIT="$(git -C hvperf rev-parse HEAD)" \
-          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            hvperf/hack/benchmark/publish.sh "$RUNNER_TEMP/hvperf-out" .
+          git add results
+          if git diff --cached --quiet; then
+            echo "no results to commit"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add runs
           git commit -m "results: $VERSION run $RUN_ID"
           for _ in 1 2 3; do
             git push && exit 0

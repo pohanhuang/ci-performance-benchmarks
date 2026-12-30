@@ -1,0 +1,62 @@
+name: report
+
+# Render release/<suite>/index.html from results/ with cmd/plotter and commit it.
+# Runs after every benchmark run, or by hand (Actions > report > Run workflow).
+# A render failure only turns this workflow red; the benchmark results are already committed.
+
+on:
+  workflow_run:
+    workflows: [benchmark]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit release/
+
+concurrency:
+  group: report
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Checkout harvester-perf
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.HVPERF_REPO || 'pohanhuang/harvester-perf' }}
+          ref: main
+          path: hvperf
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Render
+        run: |
+          go work init . ./hvperf
+          go run ./cmd/plotter --config config.yaml --results results --out release
+
+      - name: Commit pages
+        run: |
+          git add release
+          if git diff --cached --quiet; then
+            echo "pages unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "report: render release pages"
+          for _ in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          exit 1
