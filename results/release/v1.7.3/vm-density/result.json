@@ -1,0 +1,100 @@
+[
+  {
+    "Name": "vm-density",
+    "Params": [
+      {
+        "Key": "EtcdNamespace",
+        "Value": "kube-system"
+      },
+      {
+        "Key": "EtcdReadyTimeout",
+        "Value": "5m0s"
+      },
+      {
+        "Key": "JobActiveDeadline",
+        "Value": "1h0m0s"
+      },
+      {
+        "Key": "JobPodImageName",
+        "Value": "registry.suse.com/bci/bci-base"
+      },
+      {
+        "Key": "JobPodImageTag",
+        "Value": "15.7"
+      },
+      {
+        "Key": "JobPodNode",
+        "Value": ""
+      },
+      {
+        "Key": "JobPodTTLAfterFinished",
+        "Value": "5m0s"
+      },
+      {
+        "Key": "JobPodReadyTimeout",
+        "Value": "1h0m0s"
+      },
+      {
+        "Key": "JobSuspend",
+        "Value": "false"
+      },
+      {
+        "Key": "LonghornNamespace",
+        "Value": "longhorn-system"
+      },
+      {
+        "Key": "MonitoringAddonName",
+        "Value": "rancher-monitoring"
+      },
+      {
+        "Key": "MonitoringNamespace",
+        "Value": "cattle-monitoring-system"
+      },
+      {
+        "Key": "MonitoringPodMonitorScrapeInterval",
+        "Value": "10s"
+      },
+      {
+        "Key": "MonitoringWaitPodMonitorTimeout",
+        "Value": "10m0s"
+      },
+      {
+        "Key": "NamespaceReadyTimeout",
+        "Value": "5m0s"
+      },
+      {
+        "Key": "PrimaryContainerName",
+        "Value": "hvperf"
+      },
+      {
+        "Key": "BatchSize",
+        "Value": "10"
+      },
+      {
+        "Key": "BatchWaitTimeout",
+        "Value": "5m0s"
+      },
+      {
+        "Key": "MaxVMs",
+        "Value": "100"
+      },
+      {
+        "Key": "VMI",
+        "Value": "{Namespace: Name: RunID: ContainerDisk:quay.io/kubevirt/cirros-container-disk-demo:latest LimitCPU: LimitMemory: RequestCPU:100m RequestMemory:90Mi}"
+      }
+    ],
+    "RunID": "20261230161948",
+    "Results": [
+      {
+        "CaseName": "vmi-warmup",
+        "DateTimeStart": "2026-12-30T16:19:48.201996911Z",
+        "DateTimeEnd": "2026-12-30T16:19:48.201997102Z",
+        "Err": "create VMI 20261230161948-density-warmup: admission webhook \"mutator.harvesterhci.io\" denied the request: virtualmachines.kubevirt.io \"20261230161948-density-warmup\" not found",
+        "State": "ERROR",
+        "Verbose": false
+      }
+    ],
+    "Verbose": false,
+    "Err": ""
+  }
+]

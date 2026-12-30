@@ -1,0 +1,15 @@
+{
+  "harvesterVersion": "v1.7.3",
+  "imageURL": "http://10.115.1.6/iso",
+  "hvperfCommit": "4a816a70bb83c12807f06ef8b25001db3e9fec94",
+  "suite": "node-capacity",
+  "cluster": "hvperf-52782703867",
+  "inventories": [
+    "hp-43"
+  ],
+  "nodeCount": 1,
+  "runURL": "https://github.com/pohanhuang/ci-performance-benchmarks/actions/runs/52782703867",
+  "startedAt": "2026-12-30T16:09:17Z",
+  "finishedAt": "2026-12-30T16:09:47Z",
+  "exitCode": 0
+}
