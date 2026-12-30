@@ -1,0 +1,11 @@
+# Read by cmd/runner (what CI runs, in this order) and cmd/plotter (which pages exist).
+# cooldown: sleep between suites so metrics settle (CPU rate windows, cleanup of the
+# previous suite). It is not a workaround for namespace deletion; the runner waits for that.
+cooldown: 300s
+suites:
+  - node-capacity
+  - system-footprint
+  - vm-density
+  - storage-kbench
+  - etcd-benchmark
+  - network-benchmark
