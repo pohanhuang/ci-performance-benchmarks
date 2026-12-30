@@ -2,7 +2,7 @@
   {
     "Name": "system-footprint",
     "Params": null,
-    "RunID": "20261230144226",
+    "RunID": "20261230215021",
     "Results": [
       {
         "MetricResults": [
@@ -16,8 +16,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.7083366436613032"
+                  1798667421.771,
+                  "0.7236226542125718"
                 ]
               },
               {
@@ -26,8 +26,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.14471119214967088"
+                  1798667421.771,
+                  "0.14888752925071402"
                 ]
               },
               {
@@ -36,8 +36,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.6446343437420715"
+                  1798667421.771,
+                  "0.6423842159187112"
                 ]
               },
               {
@@ -46,8 +46,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.14250717385707354"
+                  1798667421.771,
+                  "0.12450483781636984"
                 ]
               },
               {
@@ -56,8 +56,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.002191561097043051"
+                  1798667421.771,
+                  "0.002212747551956673"
                 ]
               },
               {
@@ -66,8 +66,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.009140305452096665"
+                  1798667421.771,
+                  "0.007947025803397583"
                 ]
               },
               {
@@ -76,8 +76,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.037969109187500925"
+                  1798667421.771,
+                  "0.037087767925660986"
                 ]
               },
               {
@@ -86,8 +86,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.005778155322922825"
+                  1798667421.771,
+                  "0.006809932111123923"
                 ]
               },
               {
@@ -96,8 +96,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.203,
-                  "0.007468421182326706"
+                  1798667421.771,
+                  "0.005235168151412242"
                 ]
               }
             ],
@@ -113,8 +113,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "1340819865.6"
+                  1798667421.798,
+                  "1667683942.4"
                 ]
               },
               {
@@ -123,8 +123,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "3068847308.8"
+                  1798667421.798,
+                  "2825347481.6"
                 ]
               },
               {
@@ -133,8 +133,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "4258054553.6"
+                  1798667421.798,
+                  "4131051110.4"
                 ]
               },
               {
@@ -143,8 +143,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "925343334.4"
+                  1798667421.798,
+                  "905657548.8"
                 ]
               },
               {
@@ -153,8 +153,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "233938534.4"
+                  1798667421.798,
+                  "193632665.6"
                 ]
               },
               {
@@ -163,8 +163,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "377375948.8"
+                  1798667421.798,
+                  "331430297.6"
                 ]
               },
               {
@@ -173,8 +173,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "1486347878.4"
+                  1798667421.798,
+                  "1395431014.4"
                 ]
               },
               {
@@ -183,8 +183,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "46445363.2"
+                  1798667421.798,
+                  "54653337.6"
                 ]
               },
               {
@@ -193,8 +193,8 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.221,
-                  "89487360"
+                  1798667421.798,
+                  "87268966.4"
                 ]
               }
             ],
@@ -202,8 +202,8 @@
           }
         ],
         "CaseName": "per-namespace resource usage",
-        "DateTimeStart": "2026-12-30T14:42:26.203249799Z",
-        "DateTimeEnd": "2026-12-30T14:42:26.230167698Z",
+        "DateTimeStart": "2026-12-30T21:50:21.770525071Z",
+        "DateTimeEnd": "2026-12-30T21:50:21.809640258Z",
         "Err": "",
         "State": "PASS",
         "Verbose": false
@@ -216,42 +216,12 @@
             "Samples": [
               {
                 "metric": {
-                  "namespace": "harvester-system",
-                  "node": "hp-43-tink-system"
-                },
-                "value": [
-                  1798641746.23,
-                  "0.995"
-                ]
-              },
-              {
-                "metric": {
-                  "namespace": "cattle-monitoring-system",
-                  "node": "hp-43-tink-system"
-                },
-                "value": [
-                  1798641746.23,
-                  "1.15"
-                ]
-              },
-              {
-                "metric": {
                   "namespace": "kube-system",
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.23,
+                  1798667421.81,
                   "2.475"
-                ]
-              },
-              {
-                "metric": {
-                  "namespace": "cattle-turtles-system",
-                  "node": "hp-43-tink-system"
-                },
-                "value": [
-                  1798641746.23,
-                  "0.01"
                 ]
               },
               {
@@ -260,8 +230,38 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.23,
+                  1798667421.81,
                   "5.618"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798667421.81,
+                  "1.15"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "harvester-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798667421.81,
+                  "0.995"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-turtles-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798667421.81,
+                  "0.01"
                 ]
               }
             ],
@@ -273,12 +273,12 @@
             "Samples": [
               {
                 "metric": {
-                  "namespace": "harvester-system",
+                  "namespace": "kube-system",
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.24,
-                  "3077570560"
+                  1798667421.818,
+                  "2922126720"
                 ]
               },
               {
@@ -287,18 +287,18 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.24,
+                  1798667421.818,
                   "2191038080"
                 ]
               },
               {
                 "metric": {
-                  "namespace": "kube-system",
+                  "namespace": "harvester-system",
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.24,
-                  "2922126720"
+                  1798667421.818,
+                  "3077570560"
                 ]
               },
               {
@@ -307,7 +307,7 @@
                   "node": "hp-43-tink-system"
                 },
                 "value": [
-                  1798641746.24,
+                  1798667421.818,
                   "134217728"
                 ]
               }
@@ -316,8 +316,8 @@
           }
         ],
         "CaseName": "per-namespace resource requests",
-        "DateTimeStart": "2026-12-30T14:42:26.230198801Z",
-        "DateTimeEnd": "2026-12-30T14:42:26.249352894Z",
+        "DateTimeStart": "2026-12-30T21:50:21.809684159Z",
+        "DateTimeEnd": "2026-12-30T21:50:21.826480185Z",
         "Err": "",
         "State": "PASS",
         "Verbose": false
@@ -336,12 +336,12 @@
                   "job": "node-exporter",
                   "namespace": "cattle-monitoring-system",
                   "nodename": "hp-43-tink-system",
-                  "pod": "rancher-monitoring-prometheus-node-exporter-88s5d",
+                  "pod": "rancher-monitoring-prometheus-node-exporter-n624w",
                   "service": "rancher-monitoring-prometheus-node-exporter"
                 },
                 "value": [
-                  1798641746.249,
-                  "135005810688"
+                  1798667421.827,
+                  "135005822976"
                 ]
               }
             ],
@@ -359,12 +359,12 @@
                   "job": "node-exporter",
                   "namespace": "cattle-monitoring-system",
                   "nodename": "hp-43-tink-system",
-                  "pod": "rancher-monitoring-prometheus-node-exporter-88s5d",
+                  "pod": "rancher-monitoring-prometheus-node-exporter-n624w",
                   "service": "rancher-monitoring-prometheus-node-exporter"
                 },
                 "value": [
-                  1798641746.257,
-                  "119977209856"
+                  1798667421.834,
+                  "120242675712"
                 ]
               }
             ],
@@ -372,8 +372,8 @@
           }
         ],
         "CaseName": "host memory",
-        "DateTimeStart": "2026-12-30T14:42:26.249420095Z",
-        "DateTimeEnd": "2026-12-30T14:42:26.264285752Z",
+        "DateTimeStart": "2026-12-30T21:50:21.826525393Z",
+        "DateTimeEnd": "2026-12-30T21:50:21.8426431Z",
         "Err": "",
         "State": "PASS",
         "Verbose": false
@@ -389,17 +389,17 @@
                   "__name__": "kube_node_status_allocatable",
                   "container": "kube-state-metrics",
                   "endpoint": "http",
-                  "instance": "10.52.0.88:8080",
+                  "instance": "10.52.0.91:8080",
                   "job": "kube-state-metrics",
                   "namespace": "cattle-monitoring-system",
                   "node": "hp-43-tink-system",
-                  "pod": "rancher-monitoring-kube-state-metrics-55d8c7d85f-6ksrc",
+                  "pod": "rancher-monitoring-kube-state-metrics-55d8c7d85f-fl9pd",
                   "resource": "cpu",
                   "service": "rancher-monitoring-kube-state-metrics",
                   "unit": "core"
                 },
                 "value": [
-                  1798641746.264,
+                  1798667421.843,
                   "46.82"
                 ]
               }
@@ -415,18 +415,18 @@
                   "__name__": "kube_node_status_allocatable",
                   "container": "kube-state-metrics",
                   "endpoint": "http",
-                  "instance": "10.52.0.88:8080",
+                  "instance": "10.52.0.91:8080",
                   "job": "kube-state-metrics",
                   "namespace": "cattle-monitoring-system",
                   "node": "hp-43-tink-system",
-                  "pod": "rancher-monitoring-kube-state-metrics-55d8c7d85f-6ksrc",
+                  "pod": "rancher-monitoring-kube-state-metrics-55d8c7d85f-fl9pd",
                   "resource": "memory",
                   "service": "rancher-monitoring-kube-state-metrics",
                   "unit": "byte"
                 },
                 "value": [
-                  1798641746.272,
-                  "135005810688"
+                  1798667421.852,
+                  "135005822976"
                 ]
               }
             ],
@@ -434,8 +434,8 @@
           }
         ],
         "CaseName": "node allocatable resources",
-        "DateTimeStart": "2026-12-30T14:42:26.264310661Z",
-        "DateTimeEnd": "2026-12-30T14:42:26.281007609Z",
+        "DateTimeStart": "2026-12-30T21:50:21.842681098Z",
+        "DateTimeEnd": "2026-12-30T21:50:21.860974955Z",
         "Err": "",
         "State": "PASS",
         "Verbose": false
