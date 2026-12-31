@@ -73,8 +73,15 @@ the benchmark run. Namespace details on resource-usage charts can be enabled in 
 | `network-benchmark` | Netperf throughput, latency and counters; iperf3 final throughput, loss, jitter, RTT, CPU and other numeric summaries |
 
 Failed/skipped cases and non-finite or absent measurements are gaps, never zero-valued results.
-The case table includes nested errors, cleanup errors and query warnings; `-` means a case was not
-recorded in that run. A capacity ramp's stopping reason does not invalidate its confirmed maximum.
+The combined Runs table shows server metadata, Run at (UTC), overall Result, individual case
+statuses, raw result.json, CI logs and diagnostic notes in one row per version. It includes nested
+errors, cleanup errors and query warnings; `-` means a case was not recorded in that run. A capacity
+ramp's stopping reason does not invalidate its confirmed maximum.
+
+`PASS` means hvperf reported no execution/check errors, not that performance beat another release.
+The overall Result is `ERROR` for a failed case/suite/process, `PARTIAL` for a mix of passed and
+skipped cases, `SKIP` when all cases were skipped, `UNKNOWN` without definitive case outcomes,
+and `NO RESULT` without usable output.
 
 Additive Prometheus resource queries are summed; other sample vectors use an explicitly labeled
 mean. Repeated command summaries are averaged across nodes/results, without combining different

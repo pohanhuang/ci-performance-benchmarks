@@ -21,20 +21,16 @@ var page = template.Must(template.New("page").Parse(pageTmpl))
 type pageData struct {
 	Suite   string
 	Suites  []string // config suites that have runs (sidebar)
-	Servers []serverRow
 	Cases   []string
 	Status  []statusRow
 	Figures []figure
 }
 
-type serverRow struct {
-	Version, Inventories, Commit, StartedAt, RunURL string
-	Nodes                                           int
-}
-
 type statusRow struct {
-	Version, ResultURL, Note string
-	States                   []string // one per pageData.Cases
+	Version, Inventories, Commit, RunAt, RunURL string
+	Nodes                                       int
+	Result, ResultURL, Note                     string
+	States                                      []string // one per pageData.Cases
 }
 
 // figure is a Plotly figure; html/template JSON-encodes it in the script.
@@ -112,16 +108,19 @@ func renderSuite(outDir, suite string, sidebar []string, byVersion map[string]re
 	}
 	for _, v := range versions {
 		r := byVersion[v]
-		d.Servers = append(d.Servers, serverRow{
+		row := statusRow{
 			Version: v, Inventories: strings.Join(r.Meta.Inventories, ", "), Nodes: r.Meta.NodeCount,
-			Commit: short(r.Meta.HvperfCommit), StartedAt: r.Meta.StartedAt.Format("2006-01-02 15:04Z"), RunURL: r.Meta.RunURL,
-		})
-		row := statusRow{Version: v, States: make([]string, len(d.Cases))}
+			Commit: short(r.Meta.HvperfCommit), RunAt: r.Meta.StartedAt.UTC().Format("2006-01-02 15:04Z"), RunURL: r.Meta.RunURL,
+			Result: runResult(r), States: make([]string, len(d.Cases)),
+		}
 		if r.Result == nil {
 			row.Note = fmt.Sprintf("no result (exit %d)", r.Meta.ExitCode)
 		} else {
 			row.ResultURL = fmt.Sprintf("../../results/release/%s/%s/result.json", v, suite)
 			var errs []string
+			if r.Meta.ExitCode != 0 {
+				errs = append(errs, fmt.Sprintf("hvperf exited with code %d", r.Meta.ExitCode))
+			}
 			for _, sr := range r.Result {
 				if sr.Err != "" {
 					errs = append(errs, sr.Err)

@@ -12,7 +12,9 @@ nav a.current { font-weight: bold; }
 main { flex: 1; min-width: 0; padding: 1rem 2rem; }
 table { border-collapse: collapse; margin: .5rem 0 1.5rem; }
 th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; font-size: .9rem; }
-.PASS { color: #070; } .ERROR { color: #b00; } .SKIP { color: #777; }
+.PASS { color: #070; } .ERROR, .NO { color: #b00; } .SKIP { color: #777; }
+.PARTIAL, .UNKNOWN { color: #875000; }
+.result { font-weight: bold; white-space: nowrap; }
 .chart { height: 380px; margin-bottom: 1rem; }
 .metric { margin: .75rem 0; border: 1px solid #ddd; padding: .5rem; }
 summary { cursor: pointer; overflow-wrap: anywhere; }
@@ -28,11 +30,15 @@ summary { cursor: pointer; overflow-wrap: anywhere; }
 <main>
 <h1>{{.Suite}}</h1>
 
-<h2>Servers</h2>
-<table>
-<tr><th>Version</th><th>Inventory</th><th>Nodes</th><th>hvperf</th><th>Started</th><th>Run</th></tr>
-{{range .Servers}}<tr><td>{{.Version}}</td><td>{{.Inventories}}</td><td>{{.Nodes}}</td><td>{{.Commit}}</td><td>{{.StartedAt}}</td><td><a href="{{.RunURL}}">run</a></td></tr>
-{{end}}</table>
+<h2>Runs</h2>
+<p><strong>PASS</strong> = hvperf reported no execution/check errors; it is not a performance score or a claim that this version is faster.
+<strong>PARTIAL</strong> = some cases passed and others were skipped. <strong>ERROR</strong> = a case, suite or process failed.
+<strong>SKIP</strong> = all recorded cases were skipped. <strong>UNKNOWN</strong> = no definitive case outcome. <strong>NO RESULT</strong> = no usable result output.</p>
+<p><code>-</code> = case not recorded in this run; it is not a failure status. Compare measured values in the charts below.</p>
+<div class="table-scroll"><table>
+<tr><th>Version</th><th>Inventory</th><th>Nodes</th><th>hvperf</th><th>Run at (UTC)</th><th>Result</th>{{range .Cases}}<th>{{.}}</th>{{end}}<th>Raw result</th><th>CI logs</th><th>Note</th></tr>
+{{range .Status}}<tr><td>{{.Version}}</td><td>{{.Inventories}}</td><td>{{.Nodes}}</td><td>{{.Commit}}</td><td>{{.RunAt}}</td><td class="result {{.Result}}">{{.Result}}</td>{{range .States}}<td class="{{.}}">{{if .}}{{.}}{{else}}-{{end}}</td>{{end}}<td>{{if .ResultURL}}<a href="{{.ResultURL}}">result.json</a>{{end}}</td><td>{{if .RunURL}}<a href="{{.RunURL}}">logs</a>{{end}}</td><td class="note">{{.Note}}</td></tr>
+{{end}}</table></div>
 
 <h2>Measurements</h2>
 <p>X axis: Harvester versions, oldest to newest. Open a measurement to view its chart. Missing or failed measurements are gaps, not zeros. Repeated command summaries are averaged across nodes/results.</p>
@@ -42,12 +48,6 @@ summary { cursor: pointer; overflow-wrap: anywhere; }
 </details>
 {{else}}<p>No plottable measurements in the recorded results. See case errors and raw results below.</p>
 {{end}}
-<h2>Cases</h2>
-<p><code>-</code> = case not recorded in this run; it is not a failure status.</p>
-<div class="table-scroll"><table>
-<tr><th>Version</th>{{range .Cases}}<th>{{.}}</th>{{end}}<th>Raw</th><th>Note</th></tr>
-{{range .Status}}<tr><td>{{.Version}}</td>{{range .States}}<td class="{{.}}">{{if .}}{{.}}{{else}}-{{end}}</td>{{end}}<td>{{if .ResultURL}}<a href="{{.ResultURL}}">result.json</a>{{end}}</td><td class="note">{{.Note}}</td></tr>
-{{end}}</table></div>
 </main>
 <script>
 const figures = {{.Figures}};
