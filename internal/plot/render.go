@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/harvester/ci-performance-benchmarks/internal/config"
@@ -19,18 +20,15 @@ var pageTmpl string
 var page = template.Must(template.New("page").Parse(pageTmpl))
 
 type pageData struct {
-	Suite   string
-	Suites  []string // config suites that have runs (sidebar)
-	Cases   []string
-	Status  []statusRow
-	Figures []figure
+	Suite    string
+	Suites   []string // config suites that have runs (sidebar)
+	Status   []statusRow
+	HasNotes bool // show the Note column only when some run needs one
+	Figures  []figure
 }
 
 type statusRow struct {
-	Version, Inventories, Commit, RunAt, RunURL string
-	Nodes                                       int
-	Result, ResultURL, Note                     string
-	States                                      []string // one per pageData.Cases
+	Version, RunAt, Commit, Inventories, RunURL, Note, Short string
 }
 
 // figure is a Plotly figure; html/template JSON-encodes it in the script.
@@ -93,47 +91,32 @@ func renderSuite(outDir, suite string, sidebar []string, byVersion map[string]re
 	SortVersions(versions)
 
 	d := pageData{Suite: suite, Suites: sidebar}
-	caseIdx := map[string]int{}
-	for _, v := range versions {
-		for _, sr := range byVersion[v].Result {
-			for _, c := range sr.Results {
-				if c != nil {
-					if _, ok := caseIdx[c.CaseName]; !ok {
-						caseIdx[c.CaseName] = len(d.Cases)
-						d.Cases = append(d.Cases, c.CaseName)
-					}
-				}
-			}
-		}
-	}
 	for _, v := range versions {
 		r := byVersion[v]
 		row := statusRow{
-			Version: v, Inventories: strings.Join(r.Meta.Inventories, ", "), Nodes: r.Meta.NodeCount,
-			Commit: short(r.Meta.HvperfCommit), RunAt: r.Meta.StartedAt.UTC().Format("2006-01-02 15:04Z"), RunURL: r.Meta.RunURL,
-			Result: runResult(r), States: make([]string, len(d.Cases)),
+			Version: v, RunAt: r.Meta.StartedAt.UTC().Format("2006-01-02 15:04"),
+			Commit: short(r.Meta.HvperfCommit), Inventories: strings.Join(r.Meta.Inventories, ", "), RunURL: r.Meta.RunURL,
+		}
+		var notes []string
+		if r.Meta.ExitCode != 0 {
+			notes = append(notes, fmt.Sprintf("hvperf exited with code %d", r.Meta.ExitCode))
 		}
 		if r.Result == nil {
-			row.Note = fmt.Sprintf("no result (exit %d)", r.Meta.ExitCode)
-		} else {
-			row.ResultURL = fmt.Sprintf("../../results/release/%s/%s/result.json", v, suite)
-			var errs []string
-			if r.Meta.ExitCode != 0 {
-				errs = append(errs, fmt.Sprintf("hvperf exited with code %d", r.Meta.ExitCode))
-			}
-			for _, sr := range r.Result {
-				if sr.Err != "" {
-					errs = append(errs, sr.Err)
-				}
-				for _, c := range sr.Results {
-					if c != nil {
-						row.States[caseIdx[c.CaseName]] = string(c.State)
-						errs = append(errs, caseNotes(c)...)
-					}
-				}
-			}
-			row.Note = strings.Join(errs, "\n")
+			notes = append(notes, "no result.json")
 		}
+		for _, sr := range r.Result {
+			if sr.Err != "" {
+				notes = append(notes, sr.Err)
+			}
+			for _, c := range sr.Results {
+				if c != nil {
+					notes = append(notes, caseNotes(c)...)
+				}
+			}
+		}
+		row.Note = strings.Join(notes, "\n")
+		row.Short = shortNote(row.Note)
+		d.HasNotes = d.HasNotes || row.Note != ""
 		d.Status = append(d.Status, row)
 	}
 	d.Figures = figures(SuiteSeries(all, suite), versions, byVersion)
@@ -167,12 +150,17 @@ func figures(series []Series, versions []string, byVersion map[string]results.Ru
 		if !hasPoint {
 			continue
 		}
-		fig := figure{ID: fmt.Sprintf("chart-%d", len(out)), Metric: s.Metric,
-			Title: s.Title + " (" + s.Unit + ")", Layout: map[string]any{
-				"xaxis":  map[string]any{"title": map[string]any{"text": "Harvester version"}, "type": "category", "categoryorder": "array", "categoryarray": versions},
-				"yaxis":  map[string]any{"title": map[string]any{"text": s.Unit}, "rangemode": "tozero"},
-				"margin": map[string]any{"t": 40},
-			}}
+		title := s.Title
+		if s.Unit != "" {
+			title += " (" + s.Unit + ")"
+		}
+		fig := figure{ID: fmt.Sprintf("chart-%d", len(out)), Metric: s.Metric, Title: title, Layout: map[string]any{
+			"title": map[string]any{"text": title, "x": 0, "xanchor": "left"},
+			"xaxis": map[string]any{"type": "category", "categoryorder": "array", "categoryarray": versions},
+			// plain numbers ("10,024", "1.5"), not SI suffixes like "135G"
+			"yaxis":  map[string]any{"title": map[string]any{"text": s.Unit}, "rangemode": "tozero", "exponentformat": "none", "separatethousands": true},
+			"margin": map[string]any{"t": 40},
+		}}
 		for _, t := range s.Traces {
 			pt := plotlyTrace{Name: t.Name, Type: "scatter", Mode: "lines+markers", Visible: true,
 				HoverTemplate: "%{hovertext}<extra>%{fullData.name}</extra>"}
@@ -190,14 +178,56 @@ func figures(series []Series, versions []string, byVersion map[string]results.Ru
 					continue
 				}
 				pt.Y = append(pt.Y, &y)
-				pt.HoverText = append(pt.HoverText, fmt.Sprintf("%s<br>%.6g %s<br>%s, %d node(s)<br>hvperf %s<br>%s",
-					v, y, s.Unit, strings.Join(m.Inventories, ", "), m.NodeCount, short(m.HvperfCommit), m.StartedAt.Format("2006-01-02 15:04Z")))
+				value := formatValue(y)
+				if s.Unit != "" && s.Unit != "count" {
+					value += " " + s.Unit
+				}
+				pt.HoverText = append(pt.HoverText, value+" · "+strings.Join(m.Inventories, ", "))
 			}
 			fig.Data = append(fig.Data, pt)
 		}
 		out = append(out, fig)
 	}
 	return out
+}
+
+// shortNote cuts each note line to 120 characters for the table.
+func shortNote(note string) string {
+	lines := strings.Split(note, "\n")
+	for i, l := range lines {
+		if r := []rune(l); len(r) > 120 {
+			lines[i] = string(r[:120]) + "…"
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// formatValue rounds for reading: 10,024 / 773 / 12.2 / 4 / 1.34 / 0.0782.
+func formatValue(v float64) string {
+	a := math.Abs(v)
+	switch {
+	case a >= 1000:
+		s := strconv.FormatFloat(math.Round(a), 'f', 0, 64)
+		for i := len(s) - 3; i > 0; i -= 3 {
+			s = s[:i] + "," + s[i:]
+		}
+		if v < 0 {
+			s = "-" + s
+		}
+		return s
+	case a >= 100:
+		return strconv.FormatFloat(v, 'f', 0, 64)
+	case a >= 10:
+		return trimZeros(strconv.FormatFloat(v, 'f', 1, 64))
+	case a >= 1:
+		return trimZeros(strconv.FormatFloat(v, 'f', 2, 64))
+	default:
+		return strconv.FormatFloat(v, 'g', 3, 64)
+	}
+}
+
+func trimZeros(s string) string {
+	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".")
 }
 
 func short(commit string) string {

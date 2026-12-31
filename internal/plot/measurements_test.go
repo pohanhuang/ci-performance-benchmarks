@@ -2,6 +2,7 @@ package plot
 
 import (
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -19,51 +20,143 @@ func summaryRuns(t *testing.T) []results.Run {
 	return runs
 }
 
-func point(t *testing.T, ss []Series, metric, trace, version string) float64 {
+func findSeries(t *testing.T, ss []Series, title string) Series {
 	t.Helper()
 	for _, s := range ss {
-		if s.Metric == metric {
-			for _, tr := range s.Traces {
-				if tr.Name == trace {
-					if v, ok := tr.Points[version]; ok {
-						return v
-					}
-				}
-			}
+		if s.Title == title {
+			return s
 		}
 	}
-	t.Fatalf("missing point %q / %q / %q", metric, trace, version)
-	return 0
+	t.Fatalf("missing chart %q", title)
+	return Series{}
 }
 
-// Removing an adapter, selecting the wrong units, or merging distinct workloads
-// must fail these assertions against values taken from real hvperf output.
+func findTrace(t *testing.T, s Series, name string) Trace {
+	t.Helper()
+	for _, tr := range s.Traces {
+		if tr.Name == name {
+			return tr
+		}
+	}
+	t.Fatalf("chart %q has no trace %q", s.Title, name)
+	return Trace{}
+}
+
+func point(t *testing.T, ss []Series, title, trace, version string) float64 {
+	t.Helper()
+	v, ok := findTrace(t, findSeries(t, ss, title), trace).Points[version]
+	if !ok {
+		t.Fatalf("missing point %q / %q / %q", title, trace, version)
+	}
+	return v
+}
+
+// Values are taken from real hvperf output and converted by hand to the
+// charted unit; a wrong field, direction, unit or scale fails here.
 func TestSuiteSeriesSummaries(t *testing.T) {
 	runs := summaryRuns(t)
 	tests := []struct {
-		suite, metric, trace string
-		want                 float64
+		suite, title, trace string
+		want                float64
 	}{
-		{"node-capacity", "node os info / cpu.capacity", "total", 48},
-		{"node-capacity", "node os info / memory.capacity", "total", 131841592 * 1024},
-		{"vm-density", "vmi-create / capacity", "virtualmachineinstances.kubevirt.io", 100},
-		{"storage-kbench", "kbench pod pvc / rand-read-iops / read", "iops", 8768.952648},
-		{"storage-kbench", "kbench pod pvc / rand-read-lat / read.clat_ns.percentile", "99.000000", 1335296},
-		{"etcd-benchmark", "etcd benchmark (serial) / PUT", "Perc50", 1.5844},
-		{"etcd-benchmark", "etcd benchmark (serial) / RANGE (l)", "Perc50", .5565},
-		{"etcd-benchmark", "etcd benchmark (serial) / RANGE (s)", "Perc50", .5024},
-		{"etcd-benchmark", "etcd check perf / check perf", "Throughput", 151},
-		{"network-benchmark", "netperf TCP_STREAM / netperf", "THROUGHPUT", 690.07},
-		{"network-benchmark", "iperf3 TCP_STREAM / end.sum_received", "bits_per_second", 772858869.120613},
-		{"network-benchmark", "iperf3 UDP_STREAM / end.sum_received", "lost_percent", .0781581990261368},
+		{"node-capacity", "CPU", "capacity", 48},
+		{"node-capacity", "CPU", "allocatable", 46.82},
+		{"node-capacity", "Memory", "capacity", 131841592.0 / (1 << 20)},
+		{"node-capacity", "Pods", "running", 74},
+		{"vm-density", "Max healthy resources", "virtualmachineinstances", 100},
+		{"vm-density", "System CPU usage", "total", 3.99667762677678},
+		{"vm-density", "System memory usage", "total", 12189231331.555555 / (1 << 30)},
+		{"vm-density", "KubeVirt memory usage", "virt-api", 279726762.6666667 / (1 << 30)},
+		{"vm-density", "VM start time", "p99", 29.855172413793102},
+		{"storage-kbench", "IOPS", "rand-read-iops", 8768.952648},
+		{"storage-kbench", "IOPS", "rand-write-iops", 10024.395121},
+		{"storage-kbench", "Bandwidth", "seq-read-bandwidth", 426334970.0 / (1 << 20)},
+		{"storage-kbench", "Completion latency", "rand-read-lat p99", 1.335296},
+		{"storage-kbench", "Completion latency", "rand-read-lat mean", 0.947624131245},
+		{"storage-kbench", "Longhorn volume status (1 = yes, 0 = no)", "attached", 1},
+		{"storage-kbench", "Longhorn instance manager CPU", "total", 2.884},
+		{"etcd-benchmark", "Serial PUT latency", "p50", 1.5844},
+		{"etcd-benchmark", "Serial RANGE (linearizable) latency", "p50", .5565},
+		{"etcd-benchmark", "Serial RANGE (serializable) latency", "p99", .9796},
+		{"etcd-benchmark", "Concurrent PUT latency", "p99", 46.3582},
+		{"etcd-benchmark", "etcd database size", "size", 78462976.0 / (1 << 20)},
+		{"etcd-benchmark", "etcd health check latency", "latency", 20.64645},
+		{"etcd-benchmark", "etcd check perf throughput", "throughput", 151},
+		{"etcd-benchmark", "etcd check perf latency", "slowest", 23.866},
+		{"network-benchmark", "netperf throughput", "TCP_STREAM", 690.07},
+		{"network-benchmark", "netperf transaction rate", "TCP_RR", 15752.15},
+		{"network-benchmark", "netperf latency", "TCP_RR p99", 107},
+		{"network-benchmark", "iperf3 throughput", "TCP_STREAM", 0.772858869120613},
+		{"network-benchmark", "iperf3 TCP retransmits", "TCP_STREAM", 3},
+		{"network-benchmark", "iperf3 UDP packet loss", "UDP_STREAM", 0.0781581990261368},
 	}
 	for _, tt := range tests {
-		t.Run(tt.suite+"/"+tt.metric+"/"+tt.trace, func(t *testing.T) {
-			got := point(t, SuiteSeries(runs, tt.suite), tt.metric, tt.trace, "v1.8.3")
+		t.Run(tt.suite+"/"+tt.title+"/"+tt.trace, func(t *testing.T) {
+			got := point(t, SuiteSeries(runs, tt.suite), tt.title, tt.trace, "v1.8.3")
 			if math.Abs(got-tt.want) > 1e-9*math.Max(1, math.Abs(tt.want)) {
 				t.Fatalf("got %v want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// The page shows every chart at once, so each suite keeps a short list of
+// readable charts instead of one chart per raw field or PromQL string.
+func TestSuiteSeriesChartSet(t *testing.T) {
+	runs := summaryRuns(t)
+	want := map[string][]string{
+		"node-capacity": {"CPU", "Ephemeral storage", "Memory", "Pods"},
+		"vm-density":    {"Max healthy resources", "System CPU usage", "System memory usage", "KubeVirt CPU usage", "KubeVirt memory usage", "VM start time"},
+		"storage-kbench": {"IOPS", "Bandwidth", "Completion latency",
+			"Longhorn volume status (1 = yes, 0 = no)", "Longhorn instance manager CPU", "Longhorn instance manager memory"},
+		"etcd-benchmark": {"etcd database size", "etcd health check latency",
+			"Serial PUT latency", "Serial RANGE (linearizable) latency", "Serial RANGE (serializable) latency",
+			"Concurrent PUT latency", "Concurrent RANGE (linearizable) latency", "Concurrent RANGE (serializable) latency",
+			"etcd check perf throughput", "etcd check perf latency"},
+		"network-benchmark": {"netperf throughput", "netperf transaction rate", "netperf latency",
+			"iperf3 throughput", "iperf3 TCP retransmits", "iperf3 UDP packet loss", "iperf3 UDP jitter"},
+	}
+	for suite, titles := range want {
+		var got []string
+		for _, s := range SuiteSeries(runs, suite) {
+			got = append(got, s.Title)
+		}
+		if !reflect.DeepEqual(got, titles) {
+			t.Errorf("%s charts:\n got %q\nwant %q", suite, got, titles)
+		}
+	}
+}
+
+func TestSummaryUnits(t *testing.T) {
+	runs := summaryRuns(t)
+	tests := []struct{ suite, title, unit string }{
+		{"node-capacity", "CPU", "cores"},
+		{"node-capacity", "Memory", "GiB"},
+		{"vm-density", "System memory usage", "GiB"},
+		{"vm-density", "VM start time", "seconds"},
+		{"storage-kbench", "Bandwidth", "MiB/s"},
+		{"storage-kbench", "Completion latency", "ms"},
+		{"etcd-benchmark", "Serial PUT latency", "ms"},
+		{"etcd-benchmark", "etcd database size", "MiB"},
+		{"network-benchmark", "netperf throughput", "Mbit/s"},
+		{"network-benchmark", "netperf latency", "µs"},
+		{"network-benchmark", "iperf3 throughput", "Gbit/s"},
+		{"network-benchmark", "iperf3 UDP packet loss", "%"},
+	}
+	for _, tt := range tests {
+		if got := findSeries(t, SuiteSeries(runs, tt.suite), tt.title).Unit; got != tt.unit {
+			t.Errorf("%s/%s unit %q want %q", tt.suite, tt.title, got, tt.unit)
+		}
+	}
+}
+
+// Min/max memory lines are opt-in, average lines show by default.
+func TestKubeVirtMemoryVisibility(t *testing.T) {
+	s := findSeries(t, SuiteSeries(summaryRuns(t), "vm-density"), "KubeVirt memory usage")
+	for name, visible := range map[string]bool{"virt-api": true, "virt-controller": true, "virt-api max": false, "virt-controller min": false} {
+		if got := findTrace(t, s, name).Visible; got != visible {
+			t.Errorf("%s visible=%v want %v", name, got, visible)
+		}
 	}
 }
 
@@ -111,7 +204,7 @@ func TestPrometheusSeriesIdentityAndGaps(t *testing.T) {
 
 func TestCapacitySaturationIsAMeasurement(t *testing.T) {
 	r := results.Run{Version: "v1.8.3", Suite: "vm-density", Result: []suites.SuiteResult{{Results: []*suites.CaseResult{{CaseName: "ramp", State: suites.CaseResultStatePassed, CapacityResults: []*suites.CapacityResult{{Resource: "vmi", Max: 50, Err: "Insufficient memory"}}}}}}}
-	if got := point(t, SuiteSeries([]results.Run{r}, "vm-density"), "ramp / capacity", "vmi", "v1.8.3"); got != 50 {
+	if got := point(t, SuiteSeries([]results.Run{r}, "vm-density"), "Max healthy resources", "vmi", "v1.8.3"); got != 50 {
 		t.Fatalf("got %v", got)
 	}
 }
@@ -134,41 +227,10 @@ func TestPrometheusSampleCountDoesNotSplitSeries(t *testing.T) {
 	}
 }
 
-func TestSummaryUnits(t *testing.T) {
-	runs := summaryRuns(t)
-	tests := []struct{ suite, metric, trace, unit string }{
-		{"storage-kbench", "kbench pod pvc / rand-read-iops / read", "bw_bytes", "bytes/s"},
-		{"storage-kbench", "kbench pod pvc / rand-read-lat / read.clat_ns.percentile", "99.000000", "ns"},
-		{"network-benchmark", "netperf TCP_STREAM / netperf", "THROUGHPUT", "10^6bits/s"},
-		{"network-benchmark", "netperf TCP_RR / netperf", "P99_LATENCY", "µs"},
-		{"network-benchmark", "iperf3 UDP_STREAM / end.sum_received", "lost_percent", "%"},
-		{"etcd-benchmark", "etcd benchmark (serial) / PUT", "Perc99", "ms"},
-	}
-	for _, tt := range tests {
-		found := false
-		for _, s := range SuiteSeries(runs, tt.suite) {
-			if s.Metric != tt.metric {
-				continue
-			}
-			for _, tr := range s.Traces {
-				if tr.Name == tt.trace {
-					found = true
-					if s.Unit != tt.unit {
-						t.Errorf("%s/%s unit %q want %q", tt.metric, tt.trace, s.Unit, tt.unit)
-					}
-				}
-			}
-		}
-		if !found {
-			t.Errorf("missing %s/%s", tt.metric, tt.trace)
-		}
-	}
-}
-
 func TestSuiteSeriesRejectsInvalidMeasurements(t *testing.T) {
 	runs := []results.Run{{Version: "v1.8.3", Suite: "network-benchmark", Result: []suites.SuiteResult{{Results: []*suites.CaseResult{
 		nil,
-		{CaseName: "netperf TCP_STREAM", State: suites.CaseResultStatePassed, CmdResults: []*suites.CmdResult{nil, {Stdout: "THROUGHPUT=NaN\nLOCAL_SEND_CALLS=broken\nLOCAL_TRANSPORT_RETRANS=-1\n"}}},
+		{CaseName: "netperf TCP_STREAM", State: suites.CaseResultStatePassed, CmdResults: []*suites.CmdResult{nil, {Stdout: "THROUGHPUT=NaN\nTHROUGHPUT_UNITS=10^6bits/s\nP99_LATENCY=-1\n"}}},
 		{CaseName: "iperf3 TCP_STREAM", State: suites.CaseResultStatePassed, CmdResults: []*suites.CmdResult{{Stdout: `{"end":{"sum_received":{"bits_per_second":123}}}`, Err: "command failed"}, {Stdout: "not json"}}},
 	}}}}}
 	if got := SuiteSeries(runs, "network-benchmark"); len(got) != 0 {

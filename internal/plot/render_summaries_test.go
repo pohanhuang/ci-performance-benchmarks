@@ -70,6 +70,9 @@ func TestRenderAllSuiteCharts(t *testing.T) {
 					}
 				}
 			}
+			if strings.Contains(text, "<details") {
+				t.Fatal("charts must all be shown, not behind toggles")
+			}
 			// Same inputs must produce byte-identical output, despite map iteration.
 			before, _ := os.ReadFile(p)
 			if err := Render(cfg, runs, out); err != nil {
@@ -114,7 +117,7 @@ func TestRenderCaseDiagnostics(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := read(t, filepath.Join(out, "vm-density", "index.html"))
-	for _, want := range []string{"VM &lt;warmup&gt; not found", "vmi-warmup", "exec failed", "query failed", "partial response", "cleanup failed", "not recorded", "No plottable measurements"} {
+	for _, want := range []string{"VM &lt;warmup&gt; not found", "vmi-warmup", "exec failed", "query failed", "partial response", "cleanup failed", "vmi-warmup (ERROR)", "<th>Note</th>", "No plottable measurements"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing explanation %q", want)
 		}
@@ -136,6 +139,42 @@ func TestFiguresWithoutFiniteMeasurements(t *testing.T) {
 	} {
 		if got := figures(series, []string{"v1.8.3"}, map[string]results.Run{}); len(got) != 0 {
 			t.Errorf("empty/non-finite charts emitted: %d", len(got))
+		}
+	}
+}
+
+// Hover shows only the value and the machine; the axis shows plain numbers.
+func TestFiguresHoverAndAxis(t *testing.T) {
+	run := results.Run{Version: "v1.8.3", Meta: results.Meta{Inventories: []string{"hp-43"}}}
+	tests := []struct {
+		unit  string
+		value float64
+		want  string
+	}{
+		{"cores", 3.99667762677678, "4 cores · hp-43"},
+		{"GiB", 11.352, "11.4 GiB · hp-43"},
+		{"IOPS", 10024.395121, "10,024 IOPS · hp-43"},
+		{"%", 0.0781581990261368, "0.0782 % · hp-43"},
+		{"ms", 1.335296, "1.34 ms · hp-43"},
+		{"count", 200, "200 · hp-43"},
+		{"", 1, "1 · hp-43"},
+	}
+	for _, tt := range tests {
+		f := figures([]Series{{Title: "x", Unit: tt.unit, Traces: []Trace{{Name: "total", Visible: true, Points: map[string]float64{"v1.8.3": tt.value}}}}},
+			[]string{"v1.8.3"}, map[string]results.Run{"v1.8.3": run})
+		if got := f[0].Data[0].HoverText[0]; got != tt.want {
+			t.Errorf("hover %q want %q", got, tt.want)
+		}
+		y := f[0].Layout["yaxis"].(map[string]any)
+		if y["exponentformat"] != "none" || y["separatethousands"] != true {
+			t.Errorf("y axis not plain numbers: %v", y)
+		}
+		wantTitle := "x (" + tt.unit + ")"
+		if tt.unit == "" {
+			wantTitle = "x"
+		}
+		if title := f[0].Layout["title"].(map[string]any)["text"]; title != wantTitle {
+			t.Errorf("chart title %v", title)
 		}
 	}
 }

@@ -56,41 +56,30 @@ A dispatch runs the suites that are both checked and in `config.yaml`. A checked
 Lines are not split by machine. Each page lists the server (inventory, nodes) and the hvperf commit
 for every version.
 
-## Charts
+## Pages
 
-Every suite has cross-version charts, with the X axis in ascending semantic-version order
-(`v1.7.3`, `v1.8.2`, ..., `v1.10.0`), not execution order. Open a measurement to draw its chart;
-large fio reports load charts on demand rather than initializing hundreds at once. Points link to
-the benchmark run. Namespace details on resource-usage charts can be enabled in the legend.
+Each suite page has one small table (Version, Run at, hvperf commit, Inventory, CI log) and all its
+charts below it, shown at once. A Note column appears only when a run has an error or a skipped
+case; long notes are cut, and the full text is in the cell's tooltip.
 
-| Suite | Measurements |
+Charts have Harvester versions on the X axis, oldest on the left in semantic-version order (not run
+order). A gap means that version has no measurement (the case failed or was not run); it is never
+plotted as zero. Hover shows the value and the machine; clicking a point opens the CI run.
+
+Only the headline numbers are charted, in readable units; everything else stays in `result.json`.
+
+| Suite | Charts |
 | --- | --- |
-| `node-capacity` | CPU, memory, ephemeral storage and pod quantities from node resources |
-| `system-footprint` | All eight resource usage/request, host-memory and allocatable-resource metrics |
-| `vm-density` | Confirmed capacity, resource usage, component memory statistics and VM startup quantiles |
-| `storage-kbench` | All numeric fio job and disk-utilization summaries (including latency percentiles), plus Longhorn Prometheus queries |
-| `etcd-benchmark` | Database sizes, endpoint health latency, perfdash percentiles by operation/concurrency/consistency, check-perf results and any available Prometheus queries |
-| `network-benchmark` | Netperf throughput, latency and counters; iperf3 final throughput, loss, jitter, RTT, CPU and other numeric summaries |
+| `node-capacity` | CPU (cores), memory and ephemeral storage (GiB), pods: capacity vs allocatable/running |
+| `system-footprint` | Resource usage and requests, host memory, allocatable resources (namespaces in the legend) |
+| `vm-density` | Max healthy VMs, system CPU/memory (namespaces in the legend), KubeVirt CPU/memory, VM start time p50/p95/p99 |
+| `storage-kbench` | fio IOPS (`*-iops` jobs), bandwidth in MiB/s (`*-bandwidth` jobs), completion latency mean/p99 in ms (`*-lat` jobs); Longhorn volume status, instance manager CPU/memory |
+| `etcd-benchmark` | Database size, health check latency, serial/concurrent PUT and RANGE latency p50/p90/p99, check perf |
+| `network-benchmark` | netperf throughput, transaction rate, latency p50/p99; iperf3 throughput, TCP retransmits, UDP loss and jitter |
 
-Failed/skipped cases and non-finite or absent measurements are gaps, never zero-valued results.
-The combined Runs table shows server metadata, Run at (UTC), overall Result, individual case
-statuses, raw result.json, CI logs and diagnostic notes in one row per version. It includes nested
-errors, cleanup errors and query warnings; `-` means a case was not recorded in that run. A capacity
-ramp's stopping reason does not invalidate its confirmed maximum.
-
-`PASS` means hvperf reported no execution/check errors, not that performance beat another release.
-The overall Result is `ERROR` for a failed case/suite/process, `PARTIAL` for a mix of passed and
-skipped cases, `SKIP` when all cases were skipped, `UNKNOWN` without definitive case outcomes,
-and `NO RESULT` without usable output.
-
-Additive Prometheus resource queries are summed; other sample vectors use an explicitly labeled
-mean. Repeated command summaries are averaged across nodes/results, without combining different
-fio jobs or etcd consistency modes. Run-specific elapsed windows, PVC names and selected-system-
-namespace sets are normalized for query identity; original queries stay in `result.json`.
-
-Charts cover measurements, not command settings, timestamps, identifiers, per-second iperf interval
-histories or textual disk inventories. These remain available in the raw results. Unsupported
-netperf counters (`-1`) are omitted.
+Additive Prometheus resource queries are summed over samples; percentiles and other values are
+averaged, and the chart title says so. Lines are not split by machine, so vm-density's per-node
+copies of the namespace totals are not charted.
 
 ## Running
 
