@@ -1,0 +1,447 @@
+[
+  {
+    "Name": "system-footprint",
+    "Params": null,
+    "RunID": "20261231012256",
+    "Results": [
+      {
+        "MetricResults": [
+          {
+            "Err": "",
+            "Query": "sum by (namespace, node) (rate(container_cpu_usage_seconds_total{container!=\"\", pod!=\"\", namespace=~\"cattle-capi-system|cattle-fleet-local-system|cattle-fleet-system|cattle-monitoring-system|cattle-system|cattle-turtles-system|fleet-local|harvester-system|kube-system|longhorn-system\"}[5m]))",
+            "Samples": [
+              {
+                "metric": {
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.8440807882797483"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "harvester-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.15686786703706318"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "kube-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.5875586973657673"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "longhorn-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.12794957300881982"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-fleet-local-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.0018729479145991928"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-fleet-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.00918971531019891"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.04172357179478646"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-capi-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.006568792147301515"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-turtles-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.589,
+                  "0.00601210259741157"
+                ]
+              }
+            ],
+            "Warnings": null
+          },
+          {
+            "Err": "",
+            "Query": "avg_over_time((sum by (namespace, node) (container_memory_working_set_bytes{container!=\"\", pod!=\"\", namespace=~\"cattle-capi-system|cattle-fleet-local-system|cattle-fleet-system|cattle-monitoring-system|cattle-system|cattle-turtles-system|fleet-local|harvester-system|kube-system|longhorn-system\"}))[5m:30s])",
+            "Samples": [
+              {
+                "metric": {
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "1801282355.2"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "harvester-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "3123274956.8"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "kube-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "4888835686.4"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "longhorn-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "1019247820.8"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-fleet-local-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "180655718.4"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-fleet-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "360529100.8"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "1306196787.2"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-capi-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "57998540.8"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-turtles-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.613,
+                  "96129843.2"
+                ]
+              }
+            ],
+            "Warnings": null
+          }
+        ],
+        "CaseName": "per-namespace resource usage",
+        "DateTimeStart": "2026-12-31T01:22:56.588710279Z",
+        "DateTimeEnd": "2026-12-31T01:22:56.624744992Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      },
+      {
+        "MetricResults": [
+          {
+            "Err": "",
+            "Query": "sum by (namespace, node) (kube_pod_container_resource_requests{resource=\"cpu\", node!=\"\", namespace=~\"cattle-capi-system|cattle-fleet-local-system|cattle-fleet-system|cattle-monitoring-system|cattle-system|cattle-turtles-system|fleet-local|harvester-system|kube-system|longhorn-system\"})",
+            "Samples": [
+              {
+                "metric": {
+                  "namespace": "cattle-turtles-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.625,
+                  "0.01"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "harvester-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.625,
+                  "1.0050000000000001"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "kube-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.625,
+                  "2.775"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.625,
+                  "1.15"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "longhorn-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.625,
+                  "5.618"
+                ]
+              }
+            ],
+            "Warnings": null
+          },
+          {
+            "Err": "",
+            "Query": "sum by (namespace, node) (kube_pod_container_resource_requests{resource=\"memory\", node!=\"\", namespace=~\"cattle-capi-system|cattle-fleet-local-system|cattle-fleet-system|cattle-monitoring-system|cattle-system|cattle-turtles-system|fleet-local|harvester-system|kube-system|longhorn-system\"})",
+            "Samples": [
+              {
+                "metric": {
+                  "namespace": "cattle-turtles-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.633,
+                  "134217728"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "harvester-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.633,
+                  "3392143360"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "kube-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.633,
+                  "2994555520"
+                ]
+              },
+              {
+                "metric": {
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system"
+                },
+                "value": [
+                  1798680176.633,
+                  "2191038080"
+                ]
+              }
+            ],
+            "Warnings": null
+          }
+        ],
+        "CaseName": "per-namespace resource requests",
+        "DateTimeStart": "2026-12-31T01:22:56.624808144Z",
+        "DateTimeEnd": "2026-12-31T01:22:56.640218836Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      },
+      {
+        "MetricResults": [
+          {
+            "Err": "",
+            "Query": "node_memory_MemTotal_bytes * on(instance) group_left(nodename) node_uname_info",
+            "Samples": [
+              {
+                "metric": {
+                  "container": "node-exporter",
+                  "endpoint": "http-metrics",
+                  "instance": "10.115.252.163:9796",
+                  "job": "node-exporter",
+                  "namespace": "cattle-monitoring-system",
+                  "nodename": "hp-43-tink-system",
+                  "pod": "rancher-monitoring-prometheus-node-exporter-6fnwp",
+                  "service": "rancher-monitoring-prometheus-node-exporter"
+                },
+                "value": [
+                  1798680176.64,
+                  "135005786112"
+                ]
+              }
+            ],
+            "Warnings": null
+          },
+          {
+            "Err": "",
+            "Query": "node_memory_MemAvailable_bytes * on(instance) group_left(nodename) node_uname_info",
+            "Samples": [
+              {
+                "metric": {
+                  "container": "node-exporter",
+                  "endpoint": "http-metrics",
+                  "instance": "10.115.252.163:9796",
+                  "job": "node-exporter",
+                  "namespace": "cattle-monitoring-system",
+                  "nodename": "hp-43-tink-system",
+                  "pod": "rancher-monitoring-prometheus-node-exporter-6fnwp",
+                  "service": "rancher-monitoring-prometheus-node-exporter"
+                },
+                "value": [
+                  1798680176.649,
+                  "118345830400"
+                ]
+              }
+            ],
+            "Warnings": null
+          }
+        ],
+        "CaseName": "host memory",
+        "DateTimeStart": "2026-12-31T01:22:56.640254126Z",
+        "DateTimeEnd": "2026-12-31T01:22:56.655530231Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      },
+      {
+        "MetricResults": [
+          {
+            "Err": "",
+            "Query": "kube_node_status_allocatable{resource=\"cpu\"}",
+            "Samples": [
+              {
+                "metric": {
+                  "__name__": "kube_node_status_allocatable",
+                  "container": "kube-state-metrics",
+                  "endpoint": "http",
+                  "instance": "10.52.0.97:8080",
+                  "job": "kube-state-metrics",
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system",
+                  "pod": "rancher-monitoring-kube-state-metrics-8599fb86f7-pd8xx",
+                  "resource": "cpu",
+                  "service": "rancher-monitoring-kube-state-metrics",
+                  "unit": "core"
+                },
+                "value": [
+                  1798680176.656,
+                  "46.82"
+                ]
+              }
+            ],
+            "Warnings": null
+          },
+          {
+            "Err": "",
+            "Query": "kube_node_status_allocatable{resource=\"memory\"}",
+            "Samples": [
+              {
+                "metric": {
+                  "__name__": "kube_node_status_allocatable",
+                  "container": "kube-state-metrics",
+                  "endpoint": "http",
+                  "instance": "10.52.0.97:8080",
+                  "job": "kube-state-metrics",
+                  "namespace": "cattle-monitoring-system",
+                  "node": "hp-43-tink-system",
+                  "pod": "rancher-monitoring-kube-state-metrics-8599fb86f7-pd8xx",
+                  "resource": "memory",
+                  "service": "rancher-monitoring-kube-state-metrics",
+                  "unit": "byte"
+                },
+                "value": [
+                  1798680176.663,
+                  "135005786112"
+                ]
+              }
+            ],
+            "Warnings": null
+          }
+        ],
+        "CaseName": "node allocatable resources",
+        "DateTimeStart": "2026-12-31T01:22:56.65559596Z",
+        "DateTimeEnd": "2026-12-31T01:22:56.674536548Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      }
+    ],
+    "Verbose": false,
+    "Err": ""
+  }
+]

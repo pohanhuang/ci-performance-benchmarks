@@ -1,0 +1,278 @@
+[
+  {
+    "Name": "node-capacity",
+    "Params": null,
+    "RunID": "20261231011726",
+    "Results": [
+      {
+        "K8sResourceResults": [
+          {
+            "Resource": "node",
+            "Subject": "hp-43-tink-system",
+            "Data": {
+              "architecture": "amd64",
+              "container.runtime": "containerd://2.3.8-k3s1",
+              "cpu.allocatable": "46820m",
+              "cpu.capacity": "48",
+              "ephemeral-storage.allocatable": "149527126718",
+              "ephemeral-storage.capacity": "157396975616",
+              "kernel.version": "6.12.0-160000.43-default",
+              "kubelet.version": "v1.37.4+rke2r1",
+              "memory.allocatable": "131841588Ki",
+              "memory.capacity": "131841588Ki",
+              "os.image": "Harvester v1.10.0",
+              "pods.capacity": "200",
+              "pods.running": "80"
+            },
+            "Err": ""
+          }
+        ],
+        "CaseName": "node os info",
+        "DateTimeStart": "2026-12-31T01:17:26.269988154Z",
+        "DateTimeEnd": "2026-12-31T01:17:26.30384486Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      },
+      {
+        "CmdResults": [
+          {
+            "Cmd": "nsenter --target 1 --mount -- lsblk -o NAME,KNAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS,TYPE,PKNAME,ROTA,MODEL -J",
+            "Err": "",
+            "Node": "hp-43-tink-system",
+            "Stdout": {
+              "blockdevices": [
+                {
+                  "name": "loop0",
+                  "kname": "loop0",
+                  "size": "3G",
+                  "fstype": "ext2",
+                  "label": "COS_ACTIVE",
+                  "mountpoints": [
+                    "/"
+                  ],
+                  "type": "loop",
+                  "pkname": null,
+                  "rota": false,
+                  "model": null
+                },
+                {
+                  "name": "sda",
+                  "kname": "sda",
+                  "size": "1.4T",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": true,
+                  "model": "LOGICAL VOLUME",
+                  "children": [
+                    {
+                      "name": "sda1",
+                      "kname": "sda1",
+                      "size": "1G",
+                      "fstype": "vfat",
+                      "label": null,
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "sda",
+                      "rota": true,
+                      "model": null
+                    },
+                    {
+                      "name": "sda2",
+                      "kname": "sda2",
+                      "size": "1.4T",
+                      "fstype": "ext4",
+                      "label": null,
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "sda",
+                      "rota": true,
+                      "model": null
+                    }
+                  ]
+                },
+                {
+                  "name": "sdb",
+                  "kname": "sdb",
+                  "size": "2G",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [
+                    "/var/lib/kubelet/pods/e4f07279-d122-414c-bcaa-6b4d79d23050/volumes/kubernetes.io~csi/pvc-8fcf484c-ccd3-493e-9098-291d7fd252a2/mount",
+                    "/var/lib/kubelet/plugins/kubernetes.io/csi/driver.longhorn.io/71235f62e7f317a2a9d431128fb7fa0ba513e6590be2d9a582585ff1d686a0f4/globalmount"
+                  ],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": true,
+                  "model": "VIRTUAL-DISK"
+                },
+                {
+                  "name": "sdc",
+                  "kname": "sdc",
+                  "size": "5G",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [
+                    "/var/lib/kubelet/pods/8f2ee084-224f-42aa-9dc1-27d5f24ab609/volume-subpaths/pvc-eae434d5-4e9e-4238-b7f0-5898b8b249f8/alertmanager/3",
+                    "/var/lib/kubelet/pods/8f2ee084-224f-42aa-9dc1-27d5f24ab609/volumes/kubernetes.io~csi/pvc-eae434d5-4e9e-4238-b7f0-5898b8b249f8/mount",
+                    "/var/lib/kubelet/plugins/kubernetes.io/csi/driver.longhorn.io/4e322f11bcbdd0249bd32a195ede838249ba5664bc92f6dd31fcaf154abeaaec/globalmount"
+                  ],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": true,
+                  "model": "VIRTUAL-DISK"
+                },
+                {
+                  "name": "sdd",
+                  "kname": "sdd",
+                  "size": "50G",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [
+                    "/var/lib/kubelet/pods/6a24d989-5f53-45c3-948a-9dcc3fa236e1/volume-subpaths/pvc-cc997f60-4d2b-45e7-870e-7b1eb336d665/prometheus/2",
+                    "/var/lib/kubelet/pods/6a24d989-5f53-45c3-948a-9dcc3fa236e1/volumes/kubernetes.io~csi/pvc-cc997f60-4d2b-45e7-870e-7b1eb336d665/mount",
+                    "/var/lib/kubelet/plugins/kubernetes.io/csi/driver.longhorn.io/6a99e0e895a66e0ed95b77d9c57faa33cc5adf4e2b9dedb1777d469fe555f7ec/globalmount"
+                  ],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": true,
+                  "model": "VIRTUAL-DISK"
+                },
+                {
+                  "name": "nvme0n1",
+                  "kname": "nvme0n1",
+                  "size": "931.5G",
+                  "fstype": null,
+                  "label": null,
+                  "mountpoints": [],
+                  "type": "disk",
+                  "pkname": null,
+                  "rota": false,
+                  "model": "Samsung SSD 990 EVO 1TB",
+                  "children": [
+                    {
+                      "name": "nvme0n1p1",
+                      "kname": "nvme0n1p1",
+                      "size": "64M",
+                      "fstype": "vfat",
+                      "label": "COS_GRUB",
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p2",
+                      "kname": "nvme0n1p2",
+                      "size": "50M",
+                      "fstype": "ext4",
+                      "label": "COS_OEM",
+                      "mountpoints": [
+                        "/oem"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p3",
+                      "kname": "nvme0n1p3",
+                      "size": "8G",
+                      "fstype": "ext4",
+                      "label": "COS_RECOVERY",
+                      "mountpoints": [],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p4",
+                      "kname": "nvme0n1p4",
+                      "size": "15G",
+                      "fstype": "ext4",
+                      "label": "COS_STATE",
+                      "mountpoints": [
+                        "/run/initramfs/cos-state"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p5",
+                      "kname": "nvme0n1p5",
+                      "size": "150G",
+                      "fstype": "ext4",
+                      "label": "COS_PERSISTENT",
+                      "mountpoints": [
+                        "/var/lib/kubelet/pods/e4f07279-d122-414c-bcaa-6b4d79d23050/volume-subpaths/sc-dashboard-provider/grafana/3",
+                        "/var/lib/kubelet/pods/e4f07279-d122-414c-bcaa-6b4d79d23050/volume-subpaths/config/grafana/0",
+                        "/var/lib/kubelet/pods/53af794c-b892-4541-8ce6-d67d908e419d/volume-subpaths/multus-cfg/kube-rke2-multus/2",
+                        "/var/lib/longhorn",
+                        "/var/crash",
+                        "/var/lib/third-party",
+                        "/var/lib/cni",
+                        "/var/lib/NetworkManager",
+                        "/var/lib/wicked",
+                        "/var/lib/kubelet",
+                        "/var/lib/rancher",
+                        "/var/log",
+                        "/usr/libexec",
+                        "/root",
+                        "/opt",
+                        "/home",
+                        "/etc/pki/trust/anchors",
+                        "/etc/cni",
+                        "/etc/nvme",
+                        "/etc/iscsi",
+                        "/etc/ssh",
+                        "/etc/rancher",
+                        "/etc/systemd",
+                        "/etc/NetworkManager",
+                        "/usr/local"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    },
+                    {
+                      "name": "nvme0n1p6",
+                      "kname": "nvme0n1p6",
+                      "size": "758.4G",
+                      "fstype": "ext4",
+                      "label": "HARV_LH_DEFAULT",
+                      "mountpoints": [
+                        "/var/lib/harvester/defaultdisk"
+                      ],
+                      "type": "part",
+                      "pkname": "nvme0n1",
+                      "rota": false,
+                      "model": null
+                    }
+                  ]
+                }
+              ]
+            },
+            "Stderr": ""
+          }
+        ],
+        "CaseName": "node disk info",
+        "DateTimeStart": "2026-12-31T01:17:26.321975001Z",
+        "DateTimeEnd": "2026-12-31T01:17:56.483329203Z",
+        "Err": "",
+        "State": "PASS",
+        "Verbose": false
+      }
+    ],
+    "Verbose": false,
+    "Err": ""
+  }
+]
