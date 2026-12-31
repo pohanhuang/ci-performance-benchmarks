@@ -1,1 +1,52 @@
-<!doctype html><meta http-equiv="refresh" content="0; url=node-capacity/"><title>hvperf</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hvperf: hvperf benchmarks</title>
+<style>
+body { margin: 0; font-family: system-ui, sans-serif; display: flex; }
+nav { width: 14rem; flex: none; padding: 1rem; background: #f4f4f4; min-height: 100vh; box-sizing: border-box; }
+nav a { display: block; padding: .25rem 0; color: #035; text-decoration: none; }
+nav a.current { font-weight: bold; }
+nav strong { display: block; margin-top: 1rem; }
+main { flex: 1; min-width: 0; padding: 1rem 2rem; }
+table { border-collapse: collapse; margin: .5rem 0 1.5rem; }
+th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; font-size: .9rem; vertical-align: top; }
+.chart { height: 340px; margin-bottom: 1rem; }
+.note, .note a { color: #b00; }
+.notes li { margin: .25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<nav>
+<a href="./" class="current">Overview</a>
+<strong>Suites</strong>
+<a href="./node-capacity/">node-capacity</a>
+<a href="./system-footprint/">system-footprint</a>
+<a href="./vm-density/">vm-density</a>
+<a href="./storage-kbench/">storage-kbench</a>
+<a href="./etcd-benchmark/">etcd-benchmark</a>
+<a href="./network-benchmark/">network-benchmark</a>
+<strong>Servers</strong>
+<a href="./servers/hp-43/">hp-43</a>
+</nav>
+<main>
+<h1>Harvester benchmarks</h1>
+<p>hvperf runs these suites on bare-metal Harvester, one run per release. Each suite page compares the
+releases, oldest on the left; click a chart point to open its CI run.</p>
+<table>
+<tr><th>Suite</th><th>What it measures</th><th>Versions</th><th>Last run (UTC)</th></tr>
+<tr><td><a href="node-capacity/">node-capacity</a></td><td>CPU, memory, storage and pod capacity of each node</td><td>v1.7.3 – v1.10.0 (6)</td><td>2026-12-31 01:17</td></tr>
+<tr><td><a href="system-footprint/">system-footprint</a></td><td>CPU and memory used and requested by the Harvester system namespaces</td><td>v1.7.3 – v1.10.0 (6)</td><td>2026-12-31 01:22</td></tr>
+<tr><td><a href="vm-density/">vm-density</a></td><td>How many VMs a node runs before it saturates, and what running them costs the system</td><td>v1.7.3 – v1.10.0 (6)</td><td>2026-12-31 01:27</td></tr>
+<tr><td><a href="storage-kbench/">storage-kbench</a></td><td>IOPS, bandwidth and latency of a Longhorn volume (kbench/fio)</td><td>v1.7.3 – v1.10.0 (6)</td><td>2026-12-31 01:39</td></tr>
+<tr><td><a href="etcd-benchmark/">etcd-benchmark</a></td><td>etcd read/write latency and throughput</td><td>v1.7.3 – v1.10.0 (6)</td><td>2026-12-31 02:03</td></tr>
+<tr><td><a href="network-benchmark/">network-benchmark</a></td><td>Pod-to-pod network throughput and latency (netperf, iperf3)</td><td>v1.7.3 – v1.10.0 (6)</td><td>2026-12-31 02:20</td></tr>
+</table>
+<h2>Servers</h2>
+<ul>
+<li><a href="servers/hp-43/">hp-43</a></li>
+</ul>
+</main>
+</body>
+</html>
