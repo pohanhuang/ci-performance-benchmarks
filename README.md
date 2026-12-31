@@ -56,6 +56,35 @@ A dispatch runs the suites that are both checked and in `config.yaml`. A checked
 Lines are not split by machine. Each page lists the server (inventory, nodes) and the hvperf commit
 for every version.
 
+## Charts
+
+Every suite has cross-version charts, with the X axis in ascending semantic-version order
+(`v1.7.3`, `v1.8.2`, ..., `v1.10.0`), not execution order. Open a measurement to draw its chart;
+large fio reports load charts on demand rather than initializing hundreds at once. Points link to
+the benchmark run. Namespace details on resource-usage charts can be enabled in the legend.
+
+| Suite | Measurements |
+| --- | --- |
+| `node-capacity` | CPU, memory, ephemeral storage and pod quantities from node resources |
+| `system-footprint` | All eight resource usage/request, host-memory and allocatable-resource metrics |
+| `vm-density` | Confirmed capacity, resource usage, component memory statistics and VM startup quantiles |
+| `storage-kbench` | All numeric fio job and disk-utilization summaries (including latency percentiles), plus Longhorn Prometheus queries |
+| `etcd-benchmark` | Database sizes, endpoint health latency, perfdash percentiles by operation/concurrency/consistency, check-perf results and any available Prometheus queries |
+| `network-benchmark` | Netperf throughput, latency and counters; iperf3 final throughput, loss, jitter, RTT, CPU and other numeric summaries |
+
+Failed/skipped cases and non-finite or absent measurements are gaps, never zero-valued results.
+The case table includes nested errors, cleanup errors and query warnings; `-` means a case was not
+recorded in that run. A capacity ramp's stopping reason does not invalidate its confirmed maximum.
+
+Additive Prometheus resource queries are summed; other sample vectors use an explicitly labeled
+mean. Repeated command summaries are averaged across nodes/results, without combining different
+fio jobs or etcd consistency modes. Run-specific elapsed windows, PVC names and selected-system-
+namespace sets are normalized for query identity; original queries stay in `result.json`.
+
+Charts cover measurements, not command settings, timestamps, identifiers, per-second iperf interval
+histories or textual disk inventories. These remain available in the raw results. Unsupported
+netperf counters (`-1`) are omitted.
+
 ## Running
 
 **benchmark** (Actions > benchmark > Run workflow) builds hvperf from harvester-perf (`hvperfRef`,

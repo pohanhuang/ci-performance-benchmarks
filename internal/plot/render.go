@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"html/template"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,21 +39,23 @@ type statusRow struct {
 
 // figure is a Plotly figure; html/template JSON-encodes it in the script.
 type figure struct {
+	Title  string         `json:"-"`
+	Metric string         `json:"metric"`
 	ID     string         `json:"id"`
 	Data   []plotlyTrace  `json:"data"`
 	Layout map[string]any `json:"layout"`
 }
 
 type plotlyTrace struct {
-	X             []string  `json:"x"`
-	Y             []float64 `json:"y"`
-	Name          string    `json:"name"`
-	Type          string    `json:"type"`
-	Mode          string    `json:"mode"`
-	Visible       any       `json:"visible"` // true or "legendonly"
-	CustomData    []string  `json:"customdata"`
-	HoverText     []string  `json:"hovertext"`
-	HoverTemplate string    `json:"hovertemplate"`
+	X             []string   `json:"x"`
+	Y             []*float64 `json:"y"`
+	Name          string     `json:"name"`
+	Type          string     `json:"type"`
+	Mode          string     `json:"mode"`
+	Visible       any        `json:"visible"` // true or "legendonly"
+	CustomData    []string   `json:"customdata"`
+	HoverText     []string   `json:"hovertext"`
+	HoverTemplate string     `json:"hovertemplate"`
 }
 
 // Render writes <outDir>/<suite>/index.html for every config suite that has runs,
@@ -126,16 +129,15 @@ func renderSuite(outDir, suite string, sidebar []string, byVersion map[string]re
 				for _, c := range sr.Results {
 					if c != nil {
 						row.States[caseIdx[c.CaseName]] = string(c.State)
+						errs = append(errs, caseNotes(c)...)
 					}
 				}
 			}
-			row.Note = strings.Join(errs, "; ")
+			row.Note = strings.Join(errs, "\n")
 		}
 		d.Status = append(d.Status, row)
 	}
-	if suite == FootprintSuite {
-		d.Figures = figures(FootprintSeries(all), versions, byVersion)
-	}
+	d.Figures = figures(SuiteSeries(all, suite), versions, byVersion)
 
 	dir := filepath.Join(outDir, suite)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -155,15 +157,23 @@ func renderSuite(outDir, suite string, sidebar []string, byVersion map[string]re
 func figures(series []Series, versions []string, byVersion map[string]results.Run) []figure {
 	var out []figure
 	for _, s := range series {
-		if len(s.Traces[0].Points) == 0 {
+		hasPoint := false
+		for _, t := range s.Traces {
+			for _, v := range versions {
+				if y, ok := t.Points[v]; ok && !math.IsNaN(y) && !math.IsInf(y, 0) {
+					hasPoint = true
+				}
+			}
+		}
+		if !hasPoint {
 			continue
 		}
-		fig := figure{ID: "chart-" + s.Metric, Layout: map[string]any{
-			"title":  map[string]any{"text": fmt.Sprintf("%s (%s)", s.Title, s.Metric)},
-			"xaxis":  map[string]any{"type": "category", "categoryorder": "array", "categoryarray": versions},
-			"yaxis":  map[string]any{"title": map[string]any{"text": s.Unit}, "rangemode": "tozero"},
-			"margin": map[string]any{"t": 40},
-		}}
+		fig := figure{ID: fmt.Sprintf("chart-%d", len(out)), Metric: s.Metric,
+			Title: s.Title + " (" + s.Unit + ")", Layout: map[string]any{
+				"xaxis":  map[string]any{"title": map[string]any{"text": "Harvester version"}, "type": "category", "categoryorder": "array", "categoryarray": versions},
+				"yaxis":  map[string]any{"title": map[string]any{"text": s.Unit}, "rangemode": "tozero"},
+				"margin": map[string]any{"t": 40},
+			}}
 		for _, t := range s.Traces {
 			pt := plotlyTrace{Name: t.Name, Type: "scatter", Mode: "lines+markers", Visible: true,
 				HoverTemplate: "%{hovertext}<extra>%{fullData.name}</extra>"}
@@ -172,14 +182,16 @@ func figures(series []Series, versions []string, byVersion map[string]results.Ru
 			}
 			for _, v := range versions {
 				y, ok := t.Points[v]
-				if !ok {
-					continue
-				}
 				m := byVersion[v].Meta
 				pt.X = append(pt.X, v)
-				pt.Y = append(pt.Y, y)
 				pt.CustomData = append(pt.CustomData, m.RunURL)
-				pt.HoverText = append(pt.HoverText, fmt.Sprintf("%s<br>%.3f %s<br>%s, %d node(s)<br>hvperf %s<br>%s",
+				if !ok || math.IsNaN(y) || math.IsInf(y, 0) {
+					pt.Y = append(pt.Y, nil)
+					pt.HoverText = append(pt.HoverText, "")
+					continue
+				}
+				pt.Y = append(pt.Y, &y)
+				pt.HoverText = append(pt.HoverText, fmt.Sprintf("%s<br>%.6g %s<br>%s, %d node(s)<br>hvperf %s<br>%s",
 					v, y, s.Unit, strings.Join(m.Inventories, ", "), m.NodeCount, short(m.HvperfCommit), m.StartedAt.Format("2006-01-02 15:04Z")))
 			}
 			fig.Data = append(fig.Data, pt)

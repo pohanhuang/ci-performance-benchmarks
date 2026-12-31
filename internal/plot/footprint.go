@@ -8,7 +8,7 @@ import (
 	"github.com/harvester/hvperf/pkg/suites"
 )
 
-// FootprintSuite is the only suite with charts so far; the others get a status table.
+// FootprintSuite retains its curated resource charts and namespace breakdowns.
 const FootprintSuite = "system-footprint"
 
 const gib = 1.0 / (1 << 30)
@@ -16,7 +16,7 @@ const gib = 1.0 / (1 << 30)
 // Series is one chart: a metric across versions.
 type Series struct {
 	Metric, Title, Unit string
-	Traces              []Trace // "total" first, then one per namespace
+	Traces              []Trace // total first when present, then namespace/statistic traces
 }
 
 // Trace is one line on a chart.

@@ -9,11 +9,15 @@ body { margin: 0; font-family: system-ui, sans-serif; display: flex; }
 nav { width: 14rem; padding: 1rem; background: #f4f4f4; min-height: 100vh; box-sizing: border-box; }
 nav a { display: block; padding: .25rem 0; color: #035; text-decoration: none; }
 nav a.current { font-weight: bold; }
-main { flex: 1; padding: 1rem 2rem; }
+main { flex: 1; min-width: 0; padding: 1rem 2rem; }
 table { border-collapse: collapse; margin: .5rem 0 1.5rem; }
 th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; font-size: .9rem; }
 .PASS { color: #070; } .ERROR { color: #b00; } .SKIP { color: #777; }
 .chart { height: 380px; margin-bottom: 1rem; }
+.metric { margin: .75rem 0; border: 1px solid #ddd; padding: .5rem; }
+summary { cursor: pointer; overflow-wrap: anywhere; }
+.note { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40rem; }
+.table-scroll { overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -30,22 +34,39 @@ th, td { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; font-s
 {{range .Servers}}<tr><td>{{.Version}}</td><td>{{.Inventories}}</td><td>{{.Nodes}}</td><td>{{.Commit}}</td><td>{{.StartedAt}}</td><td><a href="{{.RunURL}}">run</a></td></tr>
 {{end}}</table>
 
-{{range .Figures}}<div class="chart" id="{{.ID}}"></div>
+<h2>Measurements</h2>
+<p>X axis: Harvester versions, oldest to newest. Open a measurement to view its chart. Missing or failed measurements are gaps, not zeros. Repeated command summaries are averaged across nodes/results.</p>
+{{range $i, $f := .Figures}}<details class="metric"{{if or (eq $.Suite "system-footprint") (eq $i 0)}} open{{end}}>
+<summary>{{$f.Title}}</summary>
+<div class="chart" id="{{$f.ID}}"></div>
+</details>
+{{else}}<p>No plottable measurements in the recorded results. See case errors and raw results below.</p>
 {{end}}
 <h2>Cases</h2>
-<table>
+<p><code>-</code> = case not recorded in this run; it is not a failure status.</p>
+<div class="table-scroll"><table>
 <tr><th>Version</th>{{range .Cases}}<th>{{.}}</th>{{end}}<th>Raw</th><th>Note</th></tr>
-{{range .Status}}<tr><td>{{.Version}}</td>{{range .States}}<td class="{{.}}">{{if .}}{{.}}{{else}}-{{end}}</td>{{end}}<td>{{if .ResultURL}}<a href="{{.ResultURL}}">result.json</a>{{end}}</td><td>{{.Note}}</td></tr>
-{{end}}</table>
+{{range .Status}}<tr><td>{{.Version}}</td>{{range .States}}<td class="{{.}}">{{if .}}{{.}}{{else}}-{{end}}</td>{{end}}<td>{{if .ResultURL}}<a href="{{.ResultURL}}">result.json</a>{{end}}</td><td class="note">{{.Note}}</td></tr>
+{{end}}</table></div>
 </main>
 <script>
 const figures = {{.Figures}};
 for (const f of figures || []) {
-  Plotly.newPlot(f.id, f.data, f.layout, {responsive: true});
-  document.getElementById(f.id).on('plotly_click', (ev) => {
-    const url = ev.points[0] && ev.points[0].customdata;
-    if (url) window.open(url);
-  });
+  const chart = document.getElementById(f.id);
+  const section = chart.parentElement;
+  let drawn = false;
+  function draw() {
+    if (!section.open) return;
+    if (drawn) { Plotly.Plots.resize(chart); return; }
+    drawn = true;
+    Plotly.newPlot(f.id, f.data, f.layout, {responsive: true});
+    chart.on('plotly_click', (ev) => {
+      const url = ev.points[0] && ev.points[0].customdata;
+      if (url) window.open(url, '_blank', 'noopener');
+    });
+  }
+  section.addEventListener('toggle', draw);
+  draw();
 }
 </script>
 </body>
