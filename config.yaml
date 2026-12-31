@@ -9,3 +9,11 @@ suites:
   - storage-kbench
   - etcd-benchmark
   - network-benchmark
+# servers: facts about each seeder inventory, shown on release/servers/<name>/ next to
+# what node-capacity detects (OS, kernel, CPU cores, memory, disks). Free-form key: value.
+# The pages are public: never put credentials or BMC addresses here.
+servers:
+  hp-43:
+    Seeder namespace: tink-system
+    Address pool: vlan2021-static-pool
+    VLAN: "2021"

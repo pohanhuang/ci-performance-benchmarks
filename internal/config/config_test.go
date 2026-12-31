@@ -28,6 +28,8 @@ func TestLoad(t *testing.T) {
 		{name: "unknown key", body: "suites: [a]\nmetrics: [x]\n", wantErr: "metrics"},
 		{name: "empty suites", body: "cooldown: 1s\n", wantErr: "no suites"},
 		{name: "duplicate", body: "suites: [a, a]\n", wantErr: "duplicate suite a"},
+		{name: "servers", body: "suites: [a]\nservers:\n  hp-43:\n    CPU: 2x Xeon\n    Location: lab\n",
+			want: &Config{Cooldown: 300 * time.Second, Suites: []string{"a"}, Servers: map[string]map[string]string{"hp-43": {"CPU": "2x Xeon", "Location": "lab"}}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

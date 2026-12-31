@@ -115,12 +115,12 @@ func TestRender(t *testing.T) {
 		t.Error("sidebar links a suite without runs")
 	}
 	vd := read(t, filepath.Join(out, "vm-density", "index.html"))
-	for _, want := range []string{"hvperf exited with code 1", "no result.json", "being deleted"} {
+	for _, want := range []string{"exited with code 1", "no result.json", "being deleted"} {
 		if !strings.Contains(vd, want) {
 			t.Errorf("vm-density page lacks %q", want)
 		}
 	}
-	if idx := read(t, filepath.Join(out, "index.html")); !strings.Contains(idx, `url=system-footprint/`) {
+	if idx := read(t, filepath.Join(out, "index.html")); !strings.Contains(idx, `<a href="system-footprint/">system-footprint</a>`) {
 		t.Errorf("index.html: %s", idx)
 	}
 

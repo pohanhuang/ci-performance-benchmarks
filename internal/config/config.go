@@ -14,10 +14,13 @@ import (
 // DefaultCooldown is the sleep between suites when config.yaml sets none.
 const DefaultCooldown = 300 * time.Second
 
-// Config is config.yaml: the suites CI runs, in order, and the sleep between them.
+// Config is config.yaml: the suites CI runs, in order, the sleep between them,
+// and what people recorded about each server (plotter only).
 type Config struct {
 	Cooldown time.Duration `yaml:"cooldown"`
 	Suites   []string      `yaml:"suites"`
+	// Servers maps a seeder inventory to free-form facts, shown on its server page.
+	Servers map[string]map[string]string `yaml:"servers"`
 }
 
 // Load strictly decodes path: unknown keys, no suites and duplicate suites are errors.

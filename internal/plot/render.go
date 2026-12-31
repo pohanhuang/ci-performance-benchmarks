@@ -19,16 +19,31 @@ var pageTmpl string
 
 var page = template.Must(template.New("page").Parse(pageTmpl))
 
+// nav is the sidebar every page shares. Root is the path from the page back
+// to release/ ("./", "../" or "../../").
+type nav struct {
+	Title, Root, Current string
+	Suites, Servers      []string
+}
+
 type pageData struct {
+	nav
 	Suite    string
-	Suites   []string // config suites that have runs (sidebar)
 	Status   []statusRow
 	HasNotes bool // show the Note column only when some run needs one
+	Notes    []versionNotes
 	Figures  []figure
 }
 
 type statusRow struct {
-	Version, RunAt, Commit, Inventories, RunURL, Note, Short string
+	Version, RunAt, Commit, RunURL, NoteLabel string
+	Inventories                               []string
+}
+
+// versionNotes are a version's full error messages, shown in the Notes section.
+type versionNotes struct {
+	Version string
+	Notes   []note
 }
 
 // figure is a Plotly figure; html/template JSON-encodes it in the script.
@@ -52,8 +67,8 @@ type plotlyTrace struct {
 	HoverTemplate string     `json:"hovertemplate"`
 }
 
-// Render writes <outDir>/<suite>/index.html for every config suite that has runs,
-// and <outDir>/index.html, which redirects to the first of them.
+// Render writes the site under outDir: index.html (overview), <suite>/index.html
+// for every config suite that has runs, and servers/<inventory>/index.html.
 func Render(cfg *config.Config, runs []results.Run, outDir string) error {
 	bySuite := map[string]map[string]results.Run{} // suite -> version -> run
 	for _, r := range runs {
@@ -68,60 +83,27 @@ func Render(cfg *config.Config, runs []results.Run, outDir string) error {
 			present = append(present, s)
 		}
 	}
+	servers := serverNames(cfg, runs)
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
 	for _, s := range present {
-		if err := renderSuite(outDir, s, present, bySuite[s], runs); err != nil {
+		n := nav{Title: s, Root: "../", Current: s, Suites: present, Servers: servers}
+		if err := writePage(filepath.Join(outDir, s), "suite", suitePage(n, bySuite[s], runs)); err != nil {
 			return fmt.Errorf("render %s: %w", s, err)
 		}
 	}
-	index := "<!doctype html><title>hvperf</title><p>No results yet.</p>\n"
-	if len(present) > 0 {
-		index = fmt.Sprintf("<!doctype html><meta http-equiv=\"refresh\" content=\"0; url=%s/\"><title>hvperf</title>\n", present[0])
+	for _, name := range servers {
+		n := nav{Title: name, Root: "../../", Current: "server/" + name, Suites: present, Servers: servers}
+		if err := writePage(filepath.Join(outDir, "servers", name), "server", serverPage(n, cfg.Servers[name], runs)); err != nil {
+			return fmt.Errorf("render server %s: %w", name, err)
+		}
 	}
-	return os.WriteFile(filepath.Join(outDir, "index.html"), []byte(index), 0o644)
+	n := nav{Title: "hvperf benchmarks", Root: "./", Current: "home", Suites: present, Servers: servers}
+	return writePage(outDir, "home", homePage(n, bySuite))
 }
 
-func renderSuite(outDir, suite string, sidebar []string, byVersion map[string]results.Run, all []results.Run) error {
-	versions := make([]string, 0, len(byVersion))
-	for v := range byVersion {
-		versions = append(versions, v)
-	}
-	SortVersions(versions)
-
-	d := pageData{Suite: suite, Suites: sidebar}
-	for _, v := range versions {
-		r := byVersion[v]
-		row := statusRow{
-			Version: v, RunAt: r.Meta.StartedAt.UTC().Format("2006-01-02 15:04"),
-			Commit: short(r.Meta.HvperfCommit), Inventories: strings.Join(r.Meta.Inventories, ", "), RunURL: r.Meta.RunURL,
-		}
-		var notes []string
-		if r.Meta.ExitCode != 0 {
-			notes = append(notes, fmt.Sprintf("hvperf exited with code %d", r.Meta.ExitCode))
-		}
-		if r.Result == nil {
-			notes = append(notes, "no result.json")
-		}
-		for _, sr := range r.Result {
-			if sr.Err != "" {
-				notes = append(notes, sr.Err)
-			}
-			for _, c := range sr.Results {
-				if c != nil {
-					notes = append(notes, caseNotes(c)...)
-				}
-			}
-		}
-		row.Note = strings.Join(notes, "\n")
-		row.Short = shortNote(row.Note)
-		d.HasNotes = d.HasNotes || row.Note != ""
-		d.Status = append(d.Status, row)
-	}
-	d.Figures = figures(SuiteSeries(all, suite), versions, byVersion)
-
-	dir := filepath.Join(outDir, suite)
+func writePage(dir, tmpl string, data any) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -129,11 +111,57 @@ func renderSuite(outDir, suite string, sidebar []string, byVersion map[string]re
 	if err != nil {
 		return err
 	}
-	if err := page.Execute(f, d); err != nil {
+	if err := page.ExecuteTemplate(f, tmpl, data); err != nil {
 		f.Close()
 		return err
 	}
 	return f.Close()
+}
+
+func sortedVersions(byVersion map[string]results.Run) []string {
+	versions := make([]string, 0, len(byVersion))
+	for v := range byVersion {
+		versions = append(versions, v)
+	}
+	SortVersions(versions)
+	return versions
+}
+
+func suitePage(n nav, byVersion map[string]results.Run, all []results.Run) pageData {
+	versions := sortedVersions(byVersion)
+	d := pageData{nav: n, Suite: n.Current}
+	for _, v := range versions {
+		r := byVersion[v]
+		row := statusRow{
+			Version: v, RunAt: r.Meta.StartedAt.UTC().Format("2006-01-02 15:04"),
+			Commit: short(r.Meta.HvperfCommit), Inventories: r.Meta.Inventories, RunURL: r.Meta.RunURL,
+		}
+		var notes []note
+		if r.Meta.ExitCode != 0 {
+			notes = append(notes, note{"hvperf", fmt.Sprintf("exited with code %d", r.Meta.ExitCode)})
+		}
+		if r.Result == nil {
+			notes = append(notes, note{"hvperf", "no result.json"})
+		}
+		for _, sr := range r.Result {
+			if sr.Err != "" {
+				notes = append(notes, note{"suite", sr.Err})
+			}
+			for _, c := range sr.Results {
+				if c != nil {
+					notes = append(notes, caseNotes(c)...)
+				}
+			}
+		}
+		if len(notes) > 0 {
+			row.NoteLabel = noteLabel(notes)
+			d.HasNotes = true
+			d.Notes = append(d.Notes, versionNotes{Version: v, Notes: notes})
+		}
+		d.Status = append(d.Status, row)
+	}
+	d.Figures = figures(SuiteSeries(all, d.Suite), versions, byVersion)
+	return d
 }
 
 func figures(series []Series, versions []string, byVersion map[string]results.Run) []figure {
@@ -160,10 +188,12 @@ func figures(series []Series, versions []string, byVersion map[string]results.Ru
 			// plain numbers ("10,024", "1.5"), not SI suffixes like "135G"
 			"yaxis":  map[string]any{"title": map[string]any{"text": s.Unit}, "rangemode": "tozero", "exponentformat": "none", "separatethousands": true},
 			"margin": map[string]any{"t": 40},
+			// Plotly hides the legend of a one-line chart; keep it, it names the line
+			"showlegend": true,
 		}}
 		for _, t := range s.Traces {
 			pt := plotlyTrace{Name: t.Name, Type: "scatter", Mode: "lines+markers", Visible: true,
-				HoverTemplate: "%{hovertext}<extra>%{fullData.name}</extra>"}
+				HoverTemplate: "%{hovertext}<extra></extra>"} // the line name is in the legend
 			if !t.Visible {
 				pt.Visible = "legendonly"
 			}
@@ -189,17 +219,6 @@ func figures(series []Series, versions []string, byVersion map[string]results.Ru
 		out = append(out, fig)
 	}
 	return out
-}
-
-// shortNote cuts each note line to 120 characters for the table.
-func shortNote(note string) string {
-	lines := strings.Split(note, "\n")
-	for i, l := range lines {
-		if r := []rune(l); len(r) > 120 {
-			lines[i] = string(r[:120]) + "…"
-		}
-	}
-	return strings.Join(lines, "\n")
 }
 
 // formatValue rounds for reading: 10,024 / 773 / 12.2 / 4 / 1.34 / 0.0782.

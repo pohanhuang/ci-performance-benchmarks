@@ -17,8 +17,10 @@ config.yaml                                  suites to run (in order) and the co
 results/release/<version>/<suite>/
   result.json   # `hvperf run <suite> -o json` output (missing if hvperf printed no valid JSON)
   meta.json     # how the run was made
+release/index.html                           overview: suites, versions, last run, servers (generated)
 release/<suite>/index.html                   one page per suite (generated)
-release/index.html, index.html               redirects to the first suite page
+release/servers/<inventory>/index.html       one page per server (generated)
+index.html                                   redirects to release/
 cmd/runner, internal/runner                  runs the benchmark, writes results/
 internal/cluster                             seeder cluster: preflight, create, wait, kubeconfig, monitoring, delete
 cmd/plotter, internal/plot                   renders release/ from results/
@@ -34,6 +36,7 @@ history keeps the old ones.
 | --- | --- |
 | `cooldown` | Sleep between suites, a Go duration (default `300s`), so metrics settle |
 | `suites` | hvperf suites, in run order. The plotter lists only these |
+| `servers` | Optional. Per seeder inventory, free-form `key: value` facts shown on its server page. Public: no credentials or BMC addresses |
 
 A dispatch runs the suites that are both checked and in `config.yaml`. A checked suite that is not in
 `config.yaml` is skipped with a warning.
@@ -58,13 +61,22 @@ for every version.
 
 ## Pages
 
-Each suite page has one small table (Version, Run at, hvperf commit, Inventory, CI log) and all its
-charts below it, shown at once. A Note column appears only when a run has an error or a skipped
-case; long notes are cut, and the full text is in the cell's tooltip.
+The sidebar links the **Overview** (every suite with what it measures, the versions it covers and
+its last run), each suite, and each **server**.
+
+A suite page has one small table (Version, Run at, hvperf commit, Inventory, CI log) and all its
+charts below it, shown at once. The inventory links to its server page. A Note column appears only
+when a run has an error or a skipped case; it names the case and links to the full message in the
+Notes section at the bottom of the page.
+
+A server page shows what is recorded under `servers:` in `config.yaml` and what node-capacity
+detected on each version: OS, kernel, kubelet, CPU cores, memory, and the physical disks (Longhorn
+volumes and loop devices left out).
 
 Charts have Harvester versions on the X axis, oldest on the left in semantic-version order (not run
 order). A gap means that version has no measurement (the case failed or was not run); it is never
-plotted as zero. Hover shows the value and the machine; clicking a point opens the CI run.
+plotted as zero. Hover shows the value and the machine, the legend on the right names each line,
+and clicking a point opens the CI run.
 
 Only the headline numbers are charted, in readable units; everything else stays in `result.json`.
 

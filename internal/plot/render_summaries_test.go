@@ -166,6 +166,14 @@ func TestFiguresHoverAndAxis(t *testing.T) {
 			t.Errorf("hover %q want %q", got, tt.want)
 		}
 		y := f[0].Layout["yaxis"].(map[string]any)
+		// The hover box holds only the value; the line's name is in the legend,
+		// which must show even for a one-line chart (Plotly hides it by default).
+		if tmpl := f[0].Data[0].HoverTemplate; tmpl != "%{hovertext}<extra></extra>" {
+			t.Errorf("hover template %q adds a name box", tmpl)
+		}
+		if f[0].Layout["showlegend"] != true {
+			t.Errorf("one-line chart hides its legend: %v", f[0].Layout["showlegend"])
+		}
 		if y["exponentformat"] != "none" || y["separatethousands"] != true {
 			t.Errorf("y axis not plain numbers: %v", y)
 		}

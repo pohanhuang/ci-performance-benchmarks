@@ -43,10 +43,32 @@
             "Stdout": {
               "blockdevices": [
                 {
+                  "name": "loop0",
+                  "size": "3G",
+                  "type": "loop",
+                  "rota": false,
+                  "model": null
+                },
+                {
                   "name": "sda",
                   "size": "1.4T",
                   "type": "disk",
+                  "rota": true,
                   "model": "LOGICAL VOLUME"
+                },
+                {
+                  "name": "sdb",
+                  "size": "50G",
+                  "type": "disk",
+                  "rota": true,
+                  "model": "VIRTUAL-DISK"
+                },
+                {
+                  "name": "nvme0n1",
+                  "size": "931.5G",
+                  "type": "disk",
+                  "rota": false,
+                  "model": "Samsung SSD 990 EVO 1TB"
                 }
               ]
             },
